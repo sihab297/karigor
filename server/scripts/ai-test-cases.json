@@ -114,5 +114,42 @@
     "chosenServiceId": "electrician",
     "text": "fan not working",
     "expect": { "serviceId": "electrician", "matchesChosenService": true, "urgency": ["normal"] }
+  },
+  {
+    "id": 23,
+    "text": "eta theke pani pore, ke thik korbe?",
+    "images": ["leaking-tap.jpg"],
+    "expect": { "serviceId": "plumber" }
+  },
+  {
+    "id": 24,
+    "text": "eta dekhen, ki korbo?",
+    "images": ["burnt-socket.jpg"],
+    "expect": { "serviceId": "electrician", "urgency": ["urgent", "emergency"] }
+  },
+  {
+    "id": 25,
+    "text": "deyal ta emon hoye geche",
+    "images": ["damp-wall.jpg"],
+    "expect": { "serviceId": "painter" }
+  },
+  {
+    "id": 26,
+    "text": "eta thik korte hobe",
+    "images": ["broken-door-lock.jpg"],
+    "expect": { "serviceId": "carpenter" }
+  },
+  {
+    "id": 27,
+    "text": "eta kaj korche na",
+    "images": ["ac-unit.jpg"],
+    "expect": { "serviceId": "ac-repair" }
+  },
+  {
+    "id": 28,
+    "chosenServiceId": "plumber",
+    "text": "rannaghorer eta thik korte hobe",
+    "images": ["burnt-socket-kitchen.jpg"],
+    "expect": { "serviceId": "electrician", "matchesChosenService": false }
   }
 ]

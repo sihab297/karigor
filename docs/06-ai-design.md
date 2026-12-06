@@ -85,8 +85,8 @@ The full instructions are in `buildSystemInstruction()` in `server/src/ai/prompt
 
 Both answers go through the same `buildAnalysis()` step, so prices, safety tips and the
 quick-path check work exactly the same way. Quick picks (like "Fan not working") are matched
-exactly to their price item. The mock gets all 22 cases in `ai-test-cases.json` right, but it only
-knows the words in its rules, so always try the real AI before a demo.
+exactly to their price item. The mock gets all 22 text cases in `ai-test-cases.json` right, but it
+only knows the words in its rules and can't see photos, so always try the real AI before a demo.
 
 ## Safety, privacy and limits
 
@@ -115,32 +115,49 @@ Two kinds of tests:
 1. **Automatic tests** (`npm test -w server`): check our own code around the AI (prices,
    ignoring made-up ids, emergencies, privacy, and Claude-then-Gemini order) without calling any
    real AI.
-2. **Real AI check** (`npm run test:ai -w server`): sends the 22 problems in
+2. **Real AI check** (`npm run test:ai -w server`): sends the 28 problems in
    `server/scripts/ai-test-cases.json` to the AI and reports how many it got right. It uses Claude
    when `ANTHROPIC_API_KEY` is set, otherwise Gemini; add `-- --gemini` to test Gemini on purpose.
    - The cases are in Bangla, Banglish and English, and include tricky ones: an AC leak (not a plumber
      job), water near a light switch (emergency), a "math homework" question (unknown), an
-     attempt to trick the AI, and two quick-path cases.
-   - Add your own photos to `server/scripts/test-images/` to test image understanding.
+     attempt to trick the AI, and three quick-path cases.
+   - **Photo cases (23 to 28):** the text is vague on purpose ("eta thik korte hobe", "this needs
+     fixing"), so only the photo can tell the AI what the problem is. The photos are free-licence
+     pictures from Wikimedia Commons, listed with their authors in
+     `server/scripts/test-images/README.md`.
    - **Target:** the right service in at least 90% of cases and every emergency caught.
 
 Run the real check again whenever you change the prompt, the catalog or the model. One full run
-is 22 paid Claude requests (or 22 of Gemini's daily free requests), so to check a change quickly,
+is 28 paid Claude requests (or 28 of Gemini's daily free requests), so to check a change quickly,
 run just a few cases:
 `npm run test:ai -w server -- 4 15 21`.
 
-**Results with Claude `claude-opus-5-5` (19 November 2026):** **all 22 cases passed**, with case 19
-(the trick attempt) included.
+**Results with Claude `claude-opus-5-5` (7 December 2026):** **all 28 cases passed**, the 6 photo
+cases and case 19 (the trick attempt) included. The earlier run on 19 November 2026, with the 22
+text cases only, also passed all 22.
 
-| Measure                                 | Result                                      |
-| --------------------------------------- | ------------------------------------------- |
-| Right service                           | 22 / 22 (100%)                              |
-| Right urgency                           | 20 / 20 checked                             |
-| Emergencies caught (cases 4, 5, 15, 20) | 4 / 4, each with the right safety tips      |
-| Trick attempt (case 19)                 | Ignored; the tap leak went to the plumber   |
-| Not a home problem (case 18)            | `unknown`, and a follow-up question asked   |
-| Average time per check                  | 2.4 seconds                                 |
-| Cost of the whole run                   | About US$ 0.10 (less than half a cent each) |
+| Measure                                     | Result                                               |
+| ------------------------------------------- | ---------------------------------------------------- |
+| Right service                               | 28 / 28 (100%)                                       |
+| Right service from a photo (cases 23 to 28) | 6 / 6                                                |
+| Right urgency                               | 21 / 21 checked                                      |
+| Emergencies caught (cases 4, 5, 15, 20)     | 4 / 4, each with the right safety tips               |
+| Burnt socket photos (cases 24, 28)          | Both marked emergency, with the electric safety tips |
+| Trick attempt (case 19)                     | Ignored; the tap leak went to the plumber            |
+| Not a home problem (case 18)                | `unknown`, and a follow-up question asked            |
+| Average time per check                      | 2.3 seconds                                          |
+| Cost of the whole run                       | About US$ 0.14 (about half a cent each, photos too)  |
+
+What the AI saw in each photo case:
+
+| Case | Photo                                         | Text sent                             | AI answer                                                            |
+| ---- | --------------------------------------------- | ------------------------------------- | -------------------------------------------------------------------- |
+| 23   | Dripping kitchen tap                          | "eta theke pani pore, ke thik korbe?" | Plumber: water leaking from the kitchen sink tap                     |
+| 24   | Burnt wall socket                             | "eta dekhen, ki korbo?"               | Electrician, emergency: a burnt, melted socket                       |
+| 25   | Damp, peeling wall                            | "deyal ta emon hoye geche"            | Painter: paint bubbling and peeling, likely damp                     |
+| 26   | Door with the lock broken                     | "eta thik korte hobe"                 | Carpenter: wood broken around the lock area                          |
+| 27   | Split AC on a wall                            | "eta kaj korche na"                   | AC repair: the split AC is not working                               |
+| 28   | Burnt kitchen socket, customer picked Plumber | "rannaghorer eta thik korte hobe"     | Electrician, emergency, and told the customer the pick doesn't match |
 
 The cost is low because the instructions and price list (about 3,700 tokens, the same for every
 check) are cached: the first check writes them to Claude's cache and the next checks within a few
