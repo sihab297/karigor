@@ -309,7 +309,7 @@ export default function GetHelpPage() {
         )}
 
         {(mode === 'describe' || services) && (
-          <Button type="submit" className="w-full text-[17px]">
+          <Button type="submit" size="lg" className="w-full">
             Find the right karigor
             <ArrowRight size={18} aria-hidden="true" />
           </Button>

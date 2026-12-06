@@ -98,8 +98,15 @@ const FAQ = [
 ];
 
 const sectionTitle = 'font-heading text-3xl font-extrabold leading-tight sm:text-4xl';
+// size and colour are set once per button, so no two classes fight over the same property
 const buttonBase =
-  'inline-flex h-12 items-center justify-center gap-2 rounded-box px-6 text-base font-bold';
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-box font-bold';
+const bigButton = `${buttonBase} h-12 px-6 text-base`;
+// the two hero buttons share one row on phones
+const heroButton = `${buttonBase} h-12 px-3 text-[15px] max-[359px]:px-2 max-[359px]:text-sm sm:px-6 sm:text-base`;
+const headerButton = `${buttonBase} h-10 px-3.5 text-[15px] sm:px-4 sm:text-base`;
+const primary = 'bg-turmeric text-tea hover:bg-turmeric-dark';
+const outline = 'border-[1.5px] border-tea bg-white text-tea no-underline hover:bg-paper';
 
 export default function HomePage() {
   useDocumentTitle('Find the right home technician in Dhaka');
@@ -125,7 +132,7 @@ export default function HomePage() {
   return (
     <div className="min-h-dvh bg-paper">
       <header className="sticky top-0 z-20 border-b border-line bg-white/95 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-4">
+        <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:gap-6">
           <Logo />
           <nav aria-label="Home sections" className="hidden flex-1 lg:block">
             <ul className="flex gap-1">
@@ -148,25 +155,18 @@ export default function HomePage() {
           </nav>
           <div className="ml-auto flex items-center gap-2">
             {user ? (
-              <Link
-                to={homePathFor(user.role)}
-                className={`${buttonBase} h-10 bg-turmeric px-4 text-tea hover:bg-turmeric-dark`}
-              >
+              <Link to={homePathFor(user.role)} className={`${headerButton} ${primary}`}>
                 Go to my page
               </Link>
             ) : (
               <>
-                <Link
-                  to="/login"
-                  className={`${buttonBase} h-10 border-[1.5px] border-tea bg-white px-4 text-tea hover:bg-paper`}
-                >
+                <Link to="/login" className={`${headerButton} ${outline}`}>
                   Log in
                 </Link>
-                <Link
-                  to="/register"
-                  className={`${buttonBase} hidden h-10 bg-turmeric px-4 text-tea hover:bg-turmeric-dark sm:inline-flex`}
-                >
-                  Create an account
+                {/* very small phones have no room for both; the hero button also leads here */}
+                <Link to="/register" className={`${headerButton} ${primary} max-[359px]:hidden`}>
+                  <span className="sm:hidden">Sign up</span>
+                  <span className="hidden sm:inline">Create an account</span>
                 </Link>
               </>
             )}
@@ -186,18 +186,15 @@ export default function HomePage() {
                 Write the problem in Bangla or English, or add a photo. Karigor tells you who to
                 call, what it should cost, and shows trusted technicians near you in Dhaka.
               </p>
-              <div className="flex flex-wrap gap-3">
+              <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap">
                 <Link
                   to={user ? homePathFor(user.role) : '/register'}
-                  className={`${buttonBase} bg-turmeric text-tea hover:bg-turmeric-dark`}
+                  className={`${heroButton} ${primary}`}
                 >
                   Get help now
-                  <ChevronRight size={18} aria-hidden="true" />
+                  <ChevronRight size={18} aria-hidden="true" className="-mr-1 shrink-0" />
                 </Link>
-                <a
-                  href="#how"
-                  className={`${buttonBase} border-[1.5px] border-tea bg-white text-tea no-underline hover:bg-paper`}
-                >
+                <a href="#how" className={`${heroButton} ${outline}`}>
                   See how it works
                 </a>
               </div>
@@ -330,7 +327,7 @@ export default function HomePage() {
               </ul>
               <Link
                 to={user ? homePathFor(user.role) : '/register'}
-                className={`${buttonBase} justify-self-start border-[1.5px] border-tea bg-white text-tea hover:bg-paper`}
+                className={`${bigButton} ${outline} justify-self-start`}
               >
                 Join as a karigor
               </Link>
@@ -377,10 +374,7 @@ export default function HomePage() {
               </details>
             ))}
           </div>
-          <Link
-            to={startPath}
-            className={`${buttonBase} justify-self-start bg-turmeric text-tea hover:bg-turmeric-dark`}
-          >
+          <Link to={startPath} className={`${bigButton} ${primary} justify-self-start`}>
             Try Karigor now
           </Link>
         </section>

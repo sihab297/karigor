@@ -7,7 +7,8 @@ describe('App', () => {
     renderAt('/');
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/find the right karigor/i);
-    expect(screen.getByRole('link', { name: 'Create an account' })).toHaveAttribute(
+    // phones see "Sign up", wider screens "Create an account"; the test DOM has no CSS, so both spans are there
+    expect(screen.getByRole('link', { name: /create an account/i })).toHaveAttribute(
       'href',
       '/register',
     );

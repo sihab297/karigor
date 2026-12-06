@@ -65,7 +65,7 @@ export function ServicePicker({
                   type="button"
                   aria-pressed={on}
                   onClick={() => onToggleSkill(skill.id)}
-                  className={`inline-flex min-h-10 items-center gap-1.5 rounded-box border-[1.5px] px-3 py-1.5 text-[15px] font-semibold transition-colors ${
+                  className={`inline-flex min-h-10 items-center gap-1.5 rounded-box border-[1.5px] px-3 py-1.5 text-left text-[15px] font-semibold transition-colors ${
                     on ? 'border-tea bg-turmeric' : 'border-line bg-white hover:border-muted'
                   }`}
                 >
