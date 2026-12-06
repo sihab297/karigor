@@ -7,6 +7,8 @@ suggests the 3 best technicians nearby.
 
 SE331 Software Engineering Design Capstone Project.
 
+**Live site:** <https://karigor-zeta.vercel.app> (the API runs at <https://karigor-api.onrender.com/api/v1/health>)
+
 ## Tech stack
 
 | Part     | Tools                                               |
