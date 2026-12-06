@@ -86,7 +86,9 @@ function BarList({ title, rows }: { title: string; rows: { label: string; count:
     <section className="grid content-start gap-3 rounded-box border border-line bg-white p-4 sm:p-5">
       <h2 className="flex items-baseline justify-between gap-3 text-lg font-bold">
         {title}
-        <span className="text-sm font-normal text-muted">{total} in total</span>
+        <span className="shrink-0 whitespace-nowrap text-sm font-normal text-muted">
+          {total} in total
+        </span>
       </h2>
       <ul className="grid gap-2.5" aria-label={title}>
         {rows.map((row) => (

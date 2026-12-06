@@ -166,7 +166,7 @@ export function MatchFinder({
 
         {errors.message && <Alert>{errors.message}</Alert>}
 
-        <Button type="submit" loading={finding} className="w-full text-[17px]">
+        <Button type="submit" size="lg" loading={finding} className="w-full">
           {rightNow ? 'Find karigors free right now' : 'Show the best karigors'}
         </Button>
       </form>

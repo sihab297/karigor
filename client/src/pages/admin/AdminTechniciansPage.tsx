@@ -117,7 +117,7 @@ export default function AdminTechniciansPage() {
       <div
         role="tablist"
         aria-label="Technicians by status"
-        className="flex gap-1.5 overflow-x-auto border-b border-line"
+        className="flex gap-1 overflow-x-auto border-b border-line sm:gap-1.5"
       >
         {tabs.map(({ value, label }) => {
           const on = value === tab;
@@ -128,7 +128,7 @@ export default function AdminTechniciansPage() {
               role="tab"
               aria-selected={on}
               onClick={() => openTab(value)}
-              className={`-mb-px flex items-center gap-2 whitespace-nowrap border-b-[3px] px-3.5 py-2.5 font-bold ${
+              className={`-mb-px flex items-center gap-1.5 whitespace-nowrap border-b-[3px] px-2 py-2.5 text-[15px] font-bold sm:gap-2 sm:px-3.5 sm:text-base ${
                 on ? 'border-turmeric text-tea' : 'border-transparent text-muted hover:text-tea'
               }`}
             >

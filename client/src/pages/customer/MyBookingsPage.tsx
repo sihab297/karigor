@@ -81,11 +81,11 @@ export default function MyBookingsPage() {
 
   return (
     <div className="mx-auto grid max-w-3xl gap-5">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-2 sm:gap-x-3">
         <h1 className="text-3xl font-extrabold">My bookings</h1>
         <Link
           to="/request"
-          className="inline-flex h-10 items-center gap-1.5 rounded-box bg-turmeric px-3.5 font-bold text-tea hover:bg-turmeric-dark"
+          className="inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-box bg-turmeric px-3 text-[15px] font-bold text-tea hover:bg-turmeric-dark sm:px-3.5 sm:text-base"
         >
           <Plus size={18} aria-hidden="true" />
           New problem

@@ -36,6 +36,11 @@ export function AppLayout() {
   const links = menus[user.role];
   // /request stays lit on /request/:id, but Dashboard (/admin) doesn't on /admin/technicians
   const exactOnly = (to: string) => links.some((link) => link.to.startsWith(`${to}/`));
+  // admin has 4 links: they only fit in one row from laptop width, so tablets get the menu button
+  const wide = links.length > 2;
+  const showFrom = wide ? 'hidden lg:block' : 'hidden md:block';
+  const showUserFrom = wide ? 'hidden lg:flex' : 'hidden md:flex';
+  const hideFrom = wide ? 'lg:hidden' : 'md:hidden';
 
   function handleLogout() {
     setMenuOpen(false);
@@ -56,7 +61,7 @@ export function AppLayout() {
         <div className="mx-auto flex h-16 max-w-5xl items-center gap-6 px-4">
           <Logo to={homePathFor(user.role)} />
 
-          <nav aria-label="Main" className="hidden flex-1 md:block">
+          <nav aria-label="Main" className={`${showFrom} flex-1`}>
             <ul className="flex gap-1">
               {links.map(({ to, label }) => (
                 <li key={to}>
@@ -64,7 +69,7 @@ export function AppLayout() {
                     to={to}
                     end={exactOnly(to)}
                     className={({ isActive }) =>
-                      `inline-flex h-10 items-center rounded-box px-3 font-semibold ${
+                      `inline-flex h-10 items-center whitespace-nowrap rounded-box px-3 font-semibold ${
                         isActive ? 'bg-turmeric-soft text-tea' : 'text-muted hover:text-tea'
                       }`
                     }
@@ -76,15 +81,15 @@ export function AppLayout() {
             </ul>
           </nav>
 
-          <div className="ml-auto hidden items-center gap-3 md:flex">
-            <span className="text-right leading-tight">
+          <div className={`ml-auto ${showUserFrom} items-center gap-3`}>
+            <span className="whitespace-nowrap text-right leading-tight">
               <span className="block font-semibold">{user.name}</span>
               <span className="block text-sm text-muted">{roleNames[user.role]}</span>
             </span>
             <button
               type="button"
               onClick={handleLogout}
-              className="inline-flex h-10 items-center gap-2 rounded-box border-[1.5px] border-line px-3 font-semibold hover:border-tea"
+              className="inline-flex h-10 items-center gap-2 whitespace-nowrap rounded-box border-[1.5px] border-line px-3 font-semibold hover:border-tea"
             >
               <LogOut size={18} aria-hidden="true" />
               Log out
@@ -98,14 +103,17 @@ export function AppLayout() {
             aria-expanded={menuOpen}
             aria-controls="mobile-menu"
             aria-label={menuOpen ? 'Close menu' : 'Open menu'}
-            className="ml-auto grid size-11 place-items-center rounded-box hover:bg-paper md:hidden"
+            className={`ml-auto grid size-11 place-items-center rounded-box hover:bg-paper ${hideFrom}`}
           >
             {menuOpen ? <X size={24} /> : <Menu size={24} />}
           </button>
         </div>
 
         {menuOpen && (
-          <div id="mobile-menu" className="border-t border-line bg-white px-4 pb-4 pt-3 md:hidden">
+          <div
+            id="mobile-menu"
+            className={`border-t border-line bg-white px-4 pb-4 pt-3 ${hideFrom}`}
+          >
             <p className="px-1 pb-3 leading-tight">
               <span className="block font-semibold">{user.name}</span>
               <span className="block text-sm text-muted">
