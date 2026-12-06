@@ -5,7 +5,11 @@ const MISSING = 'is missing. Copy .env.example to .env and fill it in.';
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(4000),
-  CLIENT_URL: z.url().default('http://localhost:5173'),
+  // The browser sends the origin without a trailing slash, so CORS only matches without one
+  CLIENT_URL: z
+    .url()
+    .default('http://localhost:5173')
+    .transform((url) => url.replace(/\/+$/, '')),
   MONGODB_URI: z.string({ error: MISSING }).min(1, MISSING),
   JWT_SECRET: z.string({ error: MISSING }).min(32, 'must be at least 32 characters long'),
   CLOUDINARY_CLOUD_NAME: z.string().optional(),

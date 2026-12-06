@@ -87,3 +87,27 @@ After `npm run seed -w server`:
 
 Technicians 01700000018 and 01700000019 are waiting for admin approval, and 01700000009 is on
 leave (not accepting jobs).
+
+## Putting it online
+
+The API runs on **Render** and the website on **Vercel**. Both build from the `dev` branch.
+
+**API on Render** (New > Web Service, pick this repo):
+
+| Setting           | Value                                                                        |
+| ----------------- | ---------------------------------------------------------------------------- |
+| Branch            | `dev`                                                                        |
+| Root directory    | (leave empty)                                                                |
+| Build command     | `npm ci --include=dev --ignore-scripts && npm run build -w server`           |
+| Start command     | `npm run start -w server`                                                    |
+| Health check path | `/api/v1/health`                                                             |
+| Environment       | the values from `server/.env`, plus `NODE_ENV=production`, `NODE_VERSION=22` |
+
+`CLIENT_URL` must be the Vercel address (CORS only allows that site). In MongoDB Atlas, Network
+Access must allow `0.0.0.0/0`, because Render has no fixed IP on the free plan.
+
+**Website on Vercel** (Add New > Project, pick this repo): `vercel.json` already sets the build. Add
+one environment variable, `VITE_API_URL=https://<render-app>.onrender.com/api/v1`, then deploy.
+
+The free Render plan sleeps after 15 minutes without visitors, so the first request after that
+takes about a minute.
