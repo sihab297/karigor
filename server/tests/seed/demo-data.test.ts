@@ -13,6 +13,7 @@ import {
   demoSpot,
   sampleIdCardSvg,
 } from '../../src/seed/demo-data';
+import { DEMO_HISTORY_CUSTOMERS } from '../../src/seed/demo-history';
 import { BD_PHONE_REGEX } from '../../src/utils/phone';
 
 // straight-line distance, good enough for a few km
@@ -23,7 +24,13 @@ function km(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
 }
 
 describe('demo data near DIU', () => {
-  const people = [...DEMO_CUSTOMERS, ...DEMO_KARIGORS, ...DEMO_NO_NID, ...DEMO_SIGNED_UP];
+  const people = [
+    ...DEMO_CUSTOMERS,
+    ...DEMO_HISTORY_CUSTOMERS,
+    ...DEMO_KARIGORS,
+    ...DEMO_NO_NID,
+    ...DEMO_SIGNED_UP,
+  ];
 
   it('uses valid, unique phone numbers that do not clash with the test accounts', () => {
     const phones = people.map((p) => p.phone);
