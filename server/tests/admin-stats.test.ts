@@ -49,7 +49,7 @@ async function makeBooking(
   customerId: string,
   technicianId: string,
   createdAt: Date,
-  extra: { status?: string; serviceId?: string; emergency?: boolean } = {},
+  extra: { status?: string; serviceId?: string; emergency?: boolean; finalPrice?: number } = {},
 ) {
   const report = await ProblemReportModel.create({ customerId, mode: 'describe', text: 'x' });
   const booking = await new BookingModel({
@@ -62,6 +62,7 @@ async function makeBooking(
     addressText: 'House 12, Road 5',
     status: extra.status ?? 'requested',
     emergency: extra.emergency ?? false,
+    finalPrice: extra.finalPrice,
   }).save();
   await BookingModel.collection.updateOne({ _id: booking._id }, { $set: { createdAt } });
 }
@@ -88,16 +89,20 @@ describe('GET /api/v1/admin/stats', () => {
     await makeProfile(t1.id, 'approved');
     await makeProfile(t2.id, 'approved', false);
     await makeProfile(t3.id, 'pending');
+    await TechnicianProfileModel.updateOne({ userId: t1.id }, { ratingAvg: 4.5, ratingCount: 10 });
+    await TechnicianProfileModel.updateOne({ userId: t2.id }, { ratingAvg: 5, ratingCount: 30 });
 
     // today in Dhaka (00:30 on 17 Nov in Dhaka is still 16 Nov in UTC)
     await makeBooking(customer.id, t1.id, new Date('2026-11-16T18:30:00Z'), { emergency: true });
     await makeBooking(customer.id, t1.id, new Date('2026-11-17T03:00:00Z'), {
       status: 'completed',
       serviceId: 'electrician',
+      finalPrice: 800,
     });
     // earlier this month
     await makeBooking(customer.id, t1.id, new Date('2026-11-05T06:00:00Z'), {
       status: 'completed',
+      finalPrice: 450,
     });
     // last month: not counted
     await makeBooking(customer.id, t1.id, new Date('2026-10-20T06:00:00Z'), {
@@ -111,7 +116,12 @@ describe('GET /api/v1/admin/stats', () => {
     expect(res.status).toBe(200);
     const stats = res.body.data;
     expect(stats.users).toEqual({ customers: 2, newCustomersThisWeek: 2, technicians: 3 });
-    expect(stats.technicians).toEqual({ waiting: 1, approved: 2, rejected: 0, takingJobs: 1 });
+    expect(stats.technicians).toMatchObject({
+      waiting: 1,
+      approved: 2,
+      rejected: 0,
+      takingJobs: 1,
+    });
     expect(stats.bookings.today).toBe(2);
     expect(stats.bookings.emergenciesToday).toBe(1);
     const byStatus = Object.fromEntries(
@@ -128,6 +138,54 @@ describe('GET /api/v1/admin/stats', () => {
       count: 2,
     });
     expect(stats.bookings.thisMonthByService).toHaveLength(7);
+
+    expect(stats.bookings.thisMonth).toBe(3);
+    expect(stats.bookings.jobValueThisMonth).toBe(1250);
+    // 14 Dhaka days, today last, days without bookings included
+    expect(stats.bookings.lastDays).toHaveLength(14);
+    expect(stats.bookings.lastDays[0]).toEqual({ date: '2026-11-04', count: 0 });
+    expect(stats.bookings.lastDays[1]).toEqual({ date: '2026-11-05', count: 1 });
+    expect(stats.bookings.lastDays[13]).toEqual({ date: '2026-11-17', count: 2 });
+    expect(stats.bookings.latest).toHaveLength(4);
+    expect(stats.bookings.latest[0]).toMatchObject({
+      serviceName: 'Electrician',
+      status: 'completed',
+      finalPrice: 800,
+      customerName: 'Test customer',
+      technicianName: 'Test technician',
+    });
+
+    expect(stats.technicians.byService[0]).toEqual({
+      serviceId: 'plumber',
+      serviceName: 'Plumber',
+      count: 2,
+    });
+    // (4.5 x 10 + 5 x 30) / 40 reviews = 4.875
+    expect(stats.ratings.average).toBe(4.9);
+    expect(stats.ratings.reviews).toBe(40);
+    expect(stats.ratings.topRated).toHaveLength(2);
+    expect(stats.ratings.topRated[0]).toMatchObject({
+      userId: t2.id,
+      services: ['Plumber'],
+      areaName: 'Mirpur',
+      ratingAvg: 5,
+      ratingCount: 30,
+    });
+  });
+
+  it('works with no bookings and no reviews', async () => {
+    const admin = await makeUser('admin');
+
+    const res = await request(app)
+      .get('/api/v1/admin/stats')
+      .set('Authorization', `Bearer ${admin.token}`);
+
+    expect(res.body.data.bookings).toMatchObject({
+      thisMonth: 0,
+      jobValueThisMonth: 0,
+      latest: [],
+    });
+    expect(res.body.data.ratings).toEqual({ average: null, reviews: 0, topRated: [] });
   });
 
   it('is only for the admin', async () => {
