@@ -14,11 +14,14 @@ import { uploadNidPhoto } from '../src/services/nid-storage';
 import {
   DEMO_CUSTOMERS,
   DEMO_KARIGORS,
+  DEMO_NO_NID,
+  DEMO_SIGNED_UP,
   DEMO_WORKING_DAYS,
   demoAvatarUrl,
   demoSkills,
   demoSpot,
   sampleIdCardSvg,
+  type DemoKarigor,
   type DemoPerson,
 } from '../src/seed/demo-data';
 import { upsertUser } from '../src/seed/seed';
@@ -52,7 +55,10 @@ const DEMO_PHOTO = '/karigor/avatars/demo-';
 async function checkPhonesAreFree() {
   const wanted = [
     ...DEMO_CUSTOMERS.map((p) => ({ ...p, role: 'customer' })),
-    ...DEMO_KARIGORS.map((p) => ({ ...p, role: 'technician' })),
+    ...[...DEMO_KARIGORS, ...DEMO_NO_NID, ...DEMO_SIGNED_UP].map((p) => ({
+      ...p,
+      role: 'technician',
+    })),
   ];
   const taken = await UserModel.find({ phone: { $in: wanted.map((p) => p.phone) } });
   const clashes = taken.filter((user) => {
@@ -76,7 +82,9 @@ async function main() {
 
   await connectDb(env.MONGODB_URI);
   try {
-    const neededServices = [...new Set(DEMO_KARIGORS.flatMap((k) => k.serviceIds))];
+    const neededServices = [
+      ...new Set([...DEMO_KARIGORS, ...DEMO_NO_NID].flatMap((k) => k.serviceIds)),
+    ];
     const services = await ServiceModel.find({ _id: { $in: neededServices } });
     if (services.length !== neededServices.length) {
       throw new Error('Some services are missing. Run "npm run seed -w server" first.');
@@ -101,7 +109,8 @@ async function main() {
       rows.push({ role: 'customer', name: person.name, phone: person.phone });
     }
 
-    for (const [index, person] of DEMO_KARIGORS.entries()) {
+    // withNid false: the profile is filled in, but the NID photo is still missing
+    async function seedKarigor(person: DemoKarigor, index: number, withNid: boolean) {
       const area = areas.find((a) => a.name === person.area);
       if (!area) throw new Error(`Unknown area: ${person.area}`);
 
@@ -113,10 +122,9 @@ async function main() {
         passwordHash,
         photoUrl,
       });
-      const nidPhotoPublicId = await uploadNidPhoto(
-        Buffer.from(sampleIdCardSvg(person, index)),
-        user.id as string,
-      );
+      const nidPhotoPublicId = withNid
+        ? await uploadNidPhoto(Buffer.from(sampleIdCardSvg(person, index)), user.id as string)
+        : undefined;
       const spot = demoSpot(area, index);
       const profile = {
         userId: user._id,
@@ -132,21 +140,26 @@ async function main() {
         workingHours: person.hours,
         experienceYears: person.experienceYears,
         acceptingJobs: true,
-        nidPhotoPublicId,
+        ...(nidPhotoPublicId ? { nidPhotoPublicId } : {}),
         approvalStatus: person.approved ? 'approved' : 'pending',
         ratingAvg: person.ratingAvg,
         ratingCount: person.ratingCount,
         jobsDone: Object.fromEntries(person.serviceIds.map((id, i) => [id, person.jobs[i] ?? 0])),
       };
       await new TechnicianProfileModel(profile).validate();
+      const unset = {
+        rejectionReason: 1,
+        ...(person.approved ? {} : { reviewedAt: 1, reviewedBy: 1 }),
+        ...(withNid ? {} : { nidPhotoPublicId: 1 }),
+      };
       await TechnicianProfileModel.updateOne(
         { userId: user._id },
-        person.approved
-          ? {
-              $set: { ...profile, reviewedAt: new Date(), reviewedBy: admin?._id },
-              $unset: { rejectionReason: 1 },
-            }
-          : { $set: profile, $unset: { reviewedAt: 1, reviewedBy: 1, rejectionReason: 1 } },
+        {
+          $set: person.approved
+            ? { ...profile, reviewedAt: new Date(), reviewedBy: admin?._id }
+            : profile,
+          $unset: unset,
+        },
         { upsert: true, runValidators: true },
       );
       rows.push({
@@ -155,8 +168,23 @@ async function main() {
         phone: person.phone,
         services: person.serviceIds.join(', '),
         area: area.name,
-        status: person.approved ? 'approved' : 'waiting',
+        status: person.approved ? 'approved' : withNid ? 'waiting' : 'needs NID',
       });
+    }
+
+    for (const [index, person] of DEMO_KARIGORS.entries()) {
+      await seedKarigor(person, index, true);
+    }
+    for (const [index, person] of DEMO_NO_NID.entries()) {
+      await seedKarigor(person, 60 + index, false);
+    }
+
+    // only signed up: no profile yet, so they start from the empty profile page
+    for (const [index, person] of DEMO_SIGNED_UP.entries()) {
+      const photoUrl = await copyAvatar(person, 70 + index);
+      const user = await upsertUser({ ...person, role: 'technician', passwordHash, photoUrl });
+      await TechnicianProfileModel.deleteOne({ userId: user._id });
+      rows.push({ role: 'karigor', name: person.name, phone: person.phone, status: 'no profile' });
     }
 
     // the older test karigors waiting for approval get a sample ID card too,

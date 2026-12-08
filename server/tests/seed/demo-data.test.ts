@@ -5,6 +5,8 @@ import { UserModel } from '../../src/models/user.model';
 import {
   DEMO_CUSTOMERS,
   DEMO_KARIGORS,
+  DEMO_NO_NID,
+  DEMO_SIGNED_UP,
   DIU,
   demoAvatarUrl,
   demoSkills,
@@ -21,7 +23,7 @@ function km(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
 }
 
 describe('demo data near DIU', () => {
-  const people = [...DEMO_CUSTOMERS, ...DEMO_KARIGORS];
+  const people = [...DEMO_CUSTOMERS, ...DEMO_KARIGORS, ...DEMO_NO_NID, ...DEMO_SIGNED_UP];
 
   it('uses valid, unique phone numbers that do not clash with the test accounts', () => {
     const phones = people.map((p) => p.phone);
@@ -34,7 +36,7 @@ describe('demo data near DIU', () => {
 
   it('puts every karigor in a known area', () => {
     const names = new Set(areas.map((a) => a.name));
-    for (const karigor of DEMO_KARIGORS) expect(names).toContain(karigor.area);
+    for (const karigor of [...DEMO_KARIGORS, ...DEMO_NO_NID]) expect(names).toContain(karigor.area);
     expect(areas).toContainEqual(DIU);
   });
 
@@ -53,6 +55,15 @@ describe('demo data near DIU', () => {
       expect(km(demoSpot(area, index), DIU), karigor.name).toBeLessThan(5);
       expect(karigor.jobs).toHaveLength(karigor.serviceIds.length);
     }
+  });
+
+  it('has karigors who still need to send the NID photo or fill in the profile', () => {
+    expect(DEMO_NO_NID.length).toBeGreaterThanOrEqual(3);
+    for (const karigor of DEMO_NO_NID) {
+      expect(karigor.approved, karigor.name).toBe(false);
+      expect(karigor.jobs).toHaveLength(karigor.serviceIds.length);
+    }
+    expect(DEMO_SIGNED_UP.length).toBeGreaterThanOrEqual(1);
   });
 
   it('gives each karigor real skills from their services', () => {
