@@ -4,7 +4,7 @@ import { createApp } from '../src/app';
 import { UserModel, type UserRole } from '../src/models/user.model';
 import { deleteAvatar, uploadAvatar } from '../src/services/avatar-storage';
 import { createToken } from '../src/utils/jwt';
-import { hashPassword } from '../src/utils/password';
+import { hashPassword, verifyPassword } from '../src/utils/password';
 import { useTestDatabase } from './helpers/test-db';
 
 // stand-in for Cloudinary, so tests never upload real photos
@@ -165,6 +165,103 @@ describe('PATCH /users/me', () => {
     }
 
     const res = await update(me.token, guess);
+
+    expect(res.status).toBe(429);
+    expect(res.body.error.code).toBe('TOO_MANY_ATTEMPTS');
+  });
+});
+
+describe('PUT /users/me/password', () => {
+  const changePassword = (token: string, body: object) =>
+    request(app)
+      .put('/api/v1/users/me/password')
+      .set('Authorization', `Bearer ${token}`)
+      .send(body);
+  const savedHash = async (id: string) =>
+    (await UserModel.findById(id).select('+passwordHash'))!.passwordHash;
+
+  it.each<UserRole>(['customer', 'technician', 'admin'])(
+    'lets a %s change their password',
+    async (role) => {
+      const me = await makeUser(role, '01712345678');
+
+      const res = await changePassword(me.token, {
+        currentPassword: PASSWORD,
+        newPassword: 'new-secret-2',
+      });
+
+      expect(res.status).toBe(200);
+      expect(res.body.data.user.passwordHash).toBeUndefined();
+      expect(await verifyPassword('new-secret-2', await savedHash(me.id))).toBe(true);
+      // the old password no longer logs in, the new one does
+      const login = (password: string) =>
+        request(app).post('/api/v1/auth/login').send({ phoneOrEmail: '01712345678', password });
+      expect((await login(PASSWORD)).status).toBe(401);
+      expect((await login('new-secret-2')).status).toBe(200);
+    },
+  );
+
+  it('refuses a wrong current password and keeps the old one', async () => {
+    const me = await makeUser('customer', '01712345678');
+
+    const res = await changePassword(me.token, {
+      currentPassword: 'wrong-pass-1',
+      newPassword: 'new-secret-2',
+    });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('WRONG_PASSWORD');
+    expect(res.body.error.details[0].field).toBe('currentPassword');
+    expect(await verifyPassword(PASSWORD, await savedHash(me.id))).toBe(true);
+  });
+
+  it('checks the new password like sign-up does', async () => {
+    const me = await makeUser('customer', '01712345678');
+
+    const short = await changePassword(me.token, {
+      currentPassword: PASSWORD,
+      newPassword: 'short',
+    });
+    const empty = await changePassword(me.token, {});
+
+    expect(short.status).toBe(400);
+    expect(short.body.error.details).toEqual([
+      { field: 'newPassword', message: 'Password must be at least 8 characters' },
+    ]);
+    expect(empty.body.error.details.map((d: { field: string }) => d.field).sort()).toEqual([
+      'currentPassword',
+      'newPassword',
+    ]);
+  });
+
+  it('asks for a password different from the current one', async () => {
+    const me = await makeUser('technician', '01712345678');
+
+    const res = await changePassword(me.token, {
+      currentPassword: PASSWORD,
+      newPassword: PASSWORD,
+    });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('SAME_PASSWORD');
+    expect(res.body.error.details[0].field).toBe('newPassword');
+  });
+
+  it('needs a login', async () => {
+    const res = await request(app)
+      .put('/api/v1/users/me/password')
+      .send({ currentPassword: PASSWORD, newPassword: 'new-secret-2' });
+    expect(res.status).toBe(401);
+  });
+
+  it('slows down password guessing after 20 wrong tries', async () => {
+    const me = await makeUser('customer', '01712345678');
+    const guess = { currentPassword: 'guess-123', newPassword: 'new-secret-2' };
+    for (let i = 0; i < 20; i++) {
+      expect((await changePassword(me.token, guess)).status).toBe(400);
+    }
+
+    const res = await changePassword(me.token, guess);
 
     expect(res.status).toBe(429);
     expect(res.body.error.code).toBe('TOO_MANY_ATTEMPTS');

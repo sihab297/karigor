@@ -16,7 +16,7 @@
 ## Trying the API with Postman
 
 [postman/karigor.postman_collection.json](postman/karigor.postman_collection.json) has every
-endpoint below (60 requests), in the order of one full story: a customer signs up, checks a
+endpoint below (61 requests), in the order of one full story: a customer signs up, checks a
 problem, books a technician, the technician does the job, the customer reviews it, and the admin
 manages people and the catalog. Each request has an example body and test scripts that check the
 answer and save tokens and ids for the next requests.
@@ -49,14 +49,15 @@ NID upload was left out because it needs a file.
 
 ### Accounts
 
-| Method | Path              | Who    | What it does                                                    |
-| ------ | ----------------- | ------ | --------------------------------------------------------------- |
-| POST   | `/auth/register`  | Public | Sign up as customer or technician; returns a token (done)       |
-| POST   | `/auth/login`     | Public | Log in with phone or email and password; returns a token (done) |
-| GET    | `/auth/me`        | Any    | The logged-in user (done)                                       |
-| PATCH  | `/users/me`       | Any    | Change my name or phone number (done)                           |
-| PUT    | `/users/me/photo` | Any    | Upload or replace my profile photo (done)                       |
-| DELETE | `/users/me/photo` | Any    | Remove my profile photo (done)                                  |
+| Method | Path                 | Who    | What it does                                                    |
+| ------ | -------------------- | ------ | --------------------------------------------------------------- |
+| POST   | `/auth/register`     | Public | Sign up as customer or technician; returns a token (done)       |
+| POST   | `/auth/login`        | Public | Log in with phone or email and password; returns a token (done) |
+| GET    | `/auth/me`           | Any    | The logged-in user (done)                                       |
+| PATCH  | `/users/me`          | Any    | Change my name or phone number (done)                           |
+| PUT    | `/users/me/password` | Any    | Change my password (done)                                       |
+| PUT    | `/users/me/photo`    | Any    | Upload or replace my profile photo (done)                       |
+| DELETE | `/users/me/photo`    | Any    | Remove my profile photo (done)                                  |
 
 **Sign up:** `POST /auth/register`
 
@@ -111,6 +112,20 @@ Keep the token and send it as `Authorization: Bearer <token>`. It lasts 7 days.
 - Errors: `VALIDATION_ERROR` (400), `PASSWORD_NEEDED` and `WRONG_PASSWORD` (400, with
   `details` on `currentPassword`), `PHONE_TAKEN` (409, with `details` on `phone`). Wrong tries count
   towards `TOO_MANY_ATTEMPTS` (20 in 15 minutes); saves that work don't.
+
+**Change my password:** `PUT /users/me/password`
+
+```json
+{ "currentPassword": "at-least-8", "newPassword": "new-at-least-8" }
+```
+
+- The new password follows the sign-up rule (8 to 72 characters) and must differ from the current
+  one.
+- Answers with `{ "data": { "user": { ... } } }`. The token stays valid, so other devices stay
+  logged in until their token runs out (7 days).
+- Errors: `VALIDATION_ERROR` (400), `WRONG_PASSWORD` (400, `details` on `currentPassword`),
+  `SAME_PASSWORD` (400, `details` on `newPassword`). Wrong tries share the `TOO_MANY_ATTEMPTS`
+  count with `PATCH /users/me`.
 
 **Profile photo:** `PUT /users/me/photo` as `multipart/form-data` with the file in the `photo`
 field (JPG or PNG, up to 5 MB).

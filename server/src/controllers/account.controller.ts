@@ -1,11 +1,21 @@
 import type { RequestHandler } from 'express';
-import { removeAccountPhoto, saveAccountPhoto, updateAccount } from '../services/account.service';
+import {
+  changePassword,
+  removeAccountPhoto,
+  saveAccountPhoto,
+  updateAccount,
+} from '../services/account.service';
 import { AppError } from '../utils/app-error';
 import { detectImageType } from '../utils/image-type';
-import { accountSchema } from '../validators/account.validators';
+import { accountSchema, passwordChangeSchema } from '../validators/account.validators';
 
 export const updateMe: RequestHandler = async (req, res) => {
   const user = await updateAccount(req.user!, accountSchema.parse(req.body ?? {}));
+  res.json({ data: { user } });
+};
+
+export const changeMyPassword: RequestHandler = async (req, res) => {
+  const user = await changePassword(req.user!, passwordChangeSchema.parse(req.body ?? {}));
   res.json({ data: { user } });
 };
 
