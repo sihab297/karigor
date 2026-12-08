@@ -1,0 +1,169 @@
+// Adds demo karigors and customers around Daffodil Smart City (DIU): npm run seed:demo -w server
+// Run "npm run seed -w server" first so the services exist.
+// Safe to run again: the demo people are matched by phone and put back to their starting state.
+import mongoose from 'mongoose';
+import { z } from 'zod';
+import { connectDb } from '../src/config/db';
+import { env } from '../src/config/env';
+import areas from '../src/data/areas.json' with { type: 'json' };
+import { ServiceModel } from '../src/models/service.model';
+import { TechnicianProfileModel } from '../src/models/technician-profile.model';
+import { UserModel } from '../src/models/user.model';
+import { cloudinaryClient } from '../src/services/cloudinary';
+import { uploadNidPhoto } from '../src/services/nid-storage';
+import {
+  DEMO_CUSTOMERS,
+  DEMO_KARIGORS,
+  DEMO_WORKING_DAYS,
+  demoAvatarUrl,
+  demoSkills,
+  demoSpot,
+  sampleIdCardSvg,
+  type DemoPerson,
+} from '../src/seed/demo-data';
+import { upsertUser } from '../src/seed/seed';
+import { hashPassword } from '../src/utils/password';
+
+const MISSING = 'is missing in server/.env (see .env.example)';
+const demoEnv = z.object({
+  TEST_USER_PASSWORD: z.string({ error: MISSING }).min(8, 'must be at least 8 characters'),
+});
+
+// Cloudinary fetches the picture from DiceBear and keeps its own copy
+async function copyAvatar(person: DemoPerson, index: number) {
+  try {
+    const result = await cloudinaryClient().uploader.upload(demoAvatarUrl(person, index), {
+      public_id: `karigor/avatars/demo-${person.phone}`,
+      resource_type: 'image',
+      overwrite: true,
+      invalidate: true,
+    });
+    return result.secure_url;
+  } catch {
+    console.warn(`  No photo for ${person.name}; the app will show initials.`);
+    return undefined;
+  }
+}
+
+// stop if a demo phone number already belongs to someone else
+async function checkPhonesAreFree() {
+  const wanted = [
+    ...DEMO_CUSTOMERS.map((p) => ({ ...p, role: 'customer' })),
+    ...DEMO_KARIGORS.map((p) => ({ ...p, role: 'technician' })),
+  ];
+  const taken = await UserModel.find({ phone: { $in: wanted.map((p) => p.phone) } });
+  const clashes = taken.filter((user) => {
+    const demo = wanted.find((p) => p.phone === user.phone);
+    return demo && (demo.name !== user.name || demo.role !== user.role);
+  });
+  if (clashes.length > 0) {
+    const list = clashes.map((u) => `${u.phone} (${u.name})`).join(', ');
+    throw new Error(`These phone numbers already belong to other accounts: ${list}`);
+  }
+}
+
+async function main() {
+  const parsed = demoEnv.safeParse(process.env);
+  if (!parsed.success) {
+    for (const issue of parsed.error.issues)
+      console.error(`${issue.path.join('.')} ${issue.message}`);
+    process.exit(1);
+  }
+
+  await connectDb(env.MONGODB_URI);
+  try {
+    const neededServices = [...new Set(DEMO_KARIGORS.flatMap((k) => k.serviceIds))];
+    const services = await ServiceModel.find({ _id: { $in: neededServices } });
+    if (services.length !== neededServices.length) {
+      throw new Error('Some services are missing. Run "npm run seed -w server" first.');
+    }
+    const skillsOf = new Map(services.map((s) => [s.id as string, s.skills.map((k) => k.id)]));
+
+    await checkPhonesAreFree();
+    const passwordHash = await hashPassword(parsed.data.TEST_USER_PASSWORD);
+    const admin = await UserModel.findOne({ role: 'admin' });
+
+    // the admin gets a face too, if they have none yet
+    if (admin && !admin.photoUrl) {
+      const photoUrl = await copyAvatar({ name: admin.name, phone: admin.phone }, 40);
+      if (photoUrl) await UserModel.updateOne({ _id: admin._id }, { photoUrl });
+    }
+
+    const rows: Record<string, string>[] = [];
+
+    for (const [index, person] of DEMO_CUSTOMERS.entries()) {
+      const photoUrl = await copyAvatar(person, 30 + index);
+      await upsertUser({ ...person, role: 'customer', passwordHash, photoUrl });
+      rows.push({ role: 'customer', name: person.name, phone: person.phone });
+    }
+
+    for (const [index, person] of DEMO_KARIGORS.entries()) {
+      const area = areas.find((a) => a.name === person.area);
+      if (!area) throw new Error(`Unknown area: ${person.area}`);
+
+      const photoUrl = await copyAvatar(person, index);
+      const user = await upsertUser({
+        name: person.name,
+        phone: person.phone,
+        role: 'technician',
+        passwordHash,
+        photoUrl,
+      });
+      const nidPhotoPublicId = await uploadNidPhoto(
+        Buffer.from(sampleIdCardSvg(person, index)),
+        user.id as string,
+      );
+      const spot = demoSpot(area, index);
+      const profile = {
+        userId: user._id,
+        serviceIds: person.serviceIds,
+        skillIds: demoSkills(
+          person.serviceIds.map((id) => skillsOf.get(id) ?? []),
+          index,
+        ),
+        areaName: area.name,
+        location: { type: 'Point', coordinates: [spot.lng, spot.lat] },
+        serviceRadiusKm: person.radiusKm,
+        workingDays: DEMO_WORKING_DAYS,
+        workingHours: person.hours,
+        experienceYears: person.experienceYears,
+        acceptingJobs: true,
+        nidPhotoPublicId,
+        approvalStatus: person.approved ? 'approved' : 'pending',
+        ratingAvg: person.ratingAvg,
+        ratingCount: person.ratingCount,
+        jobsDone: Object.fromEntries(person.serviceIds.map((id, i) => [id, person.jobs[i] ?? 0])),
+      };
+      await new TechnicianProfileModel(profile).validate();
+      await TechnicianProfileModel.updateOne(
+        { userId: user._id },
+        person.approved
+          ? {
+              $set: { ...profile, reviewedAt: new Date(), reviewedBy: admin?._id },
+              $unset: { rejectionReason: 1 },
+            }
+          : { $set: profile, $unset: { reviewedAt: 1, reviewedBy: 1, rejectionReason: 1 } },
+        { upsert: true, runValidators: true },
+      );
+      rows.push({
+        role: 'karigor',
+        name: person.name,
+        phone: person.phone,
+        services: person.serviceIds.join(', '),
+        area: area.name,
+        status: person.approved ? 'approved' : 'waiting',
+      });
+    }
+
+    console.log('\nDemo data is ready:');
+    console.table(rows);
+    console.log('Password for every demo account: TEST_USER_PASSWORD in server/.env');
+  } finally {
+    await mongoose.disconnect();
+  }
+}
+
+main().catch((error: unknown) => {
+  console.error(error instanceof Error ? error.message : error);
+  process.exit(1);
+});

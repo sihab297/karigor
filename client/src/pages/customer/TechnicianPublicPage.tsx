@@ -2,6 +2,7 @@ import { CalendarDays, LoaderCircle, MapPin, ShieldCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router';
 import { Alert } from '../../components/Alert';
+import { Avatar } from '../../components/Avatar';
 import { Button } from '../../components/Button';
 import { Stars } from '../../components/bookings/ReviewCard';
 import { ServiceIcon } from '../../components/ServiceIcon';
@@ -14,6 +15,7 @@ import { useDocumentTitle } from '../../lib/use-document-title';
 interface PublicTechnician {
   id: string;
   name: string;
+  photoUrl?: string | null;
   areaName: string;
   experienceYears: number;
   rating: number | null;
@@ -41,14 +43,6 @@ interface PublicReview {
 }
 
 const cardClass = 'grid gap-3 rounded-box border border-line bg-white p-4 sm:p-5';
-
-function initials(name: string) {
-  return name
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? '')
-    .join('');
-}
 
 const shortDate = (value: string) =>
   new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).format(
@@ -120,12 +114,11 @@ export default function TechnicianPublicPage() {
   return (
     <div className="mx-auto grid max-w-4xl gap-5 md:grid-cols-[320px_minmax(0,1fr)] md:items-start">
       <section className={`${cardClass} justify-items-center text-center md:sticky md:top-24`}>
-        <span
-          aria-hidden="true"
-          className="grid size-20 place-items-center rounded-full bg-pond-soft font-heading text-2xl font-bold text-pond"
-        >
-          {initials(tech.name)}
-        </span>
+        <Avatar
+          name={tech.name}
+          photoUrl={tech.photoUrl}
+          className="size-24 bg-pond-soft font-heading text-2xl font-bold text-pond"
+        />
         <h1 className="text-3xl font-extrabold leading-tight">{tech.name}</h1>
         <span className="inline-flex items-center gap-1 rounded-full bg-pond-soft px-2.5 py-0.5 text-sm font-bold text-pond">
           <ShieldCheck size={15} aria-hidden="true" />

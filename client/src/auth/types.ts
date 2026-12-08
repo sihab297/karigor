@@ -5,6 +5,7 @@ export interface User {
   name: string;
   phone: string;
   email?: string;
+  photoUrl?: string | null;
   role: Role;
   status: 'active' | 'blocked';
 }

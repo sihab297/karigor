@@ -20,5 +20,14 @@
   { "name": "Lalbagh", "lat": 23.7189, "lng": 90.3882 },
   { "name": "Jatrabari", "lat": 23.7106, "lng": 90.4344 },
   { "name": "Bashundhara", "lat": 23.8193, "lng": 90.4526 },
-  { "name": "Uttara", "lat": 23.8759, "lng": 90.3795 }
+  { "name": "Uttara", "lat": 23.8759, "lng": 90.3795 },
+  { "name": "Daffodil Smart City", "lat": 23.8791, "lng": 90.3215 },
+  { "name": "Khagan", "lat": 23.8750, "lng": 90.3104 },
+  { "name": "Akran", "lat": 23.8591, "lng": 90.3084 },
+  { "name": "Kumkumari", "lat": 23.8795, "lng": 90.3117 },
+  { "name": "Chandgaon", "lat": 23.8825, "lng": 90.3248 },
+  { "name": "Gouripur", "lat": 23.8882, "lng": 90.3174 },
+  { "name": "Ashulia", "lat": 23.8970, "lng": 90.3290 },
+  { "name": "Birulia", "lat": 23.8502, "lng": 90.3339 },
+  { "name": "Zirabo", "lat": 23.9132, "lng": 90.3212 }
 ]

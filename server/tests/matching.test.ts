@@ -19,6 +19,7 @@ const NOW = new Date('2026-10-17T04:00:00Z');
 const SUNDAY_10AM = '2026-10-18T10:00:00+06:00';
 
 const home = { lat: 23.8223, lng: 90.3654 };
+const PHOTO = 'https://res.cloudinary.com/demo/image/upload/karigor/avatars/rahim.png';
 // one degree of latitude is about 111.32 km
 const kmNorth = (km: number) => ({
   type: 'Point',
@@ -191,6 +192,7 @@ describe('POST /api/v1/problems/:id/matches', () => {
       jobsDone: { plumber: 30 },
     });
     await makeTechnician('Nadia Akter', { km: 3, ratingAvg: 0, ratingCount: 0, jobsDone: {} });
+    await UserModel.updateOne({ _id: rahim.id }, { photoUrl: PHOTO });
     const id = await makeReport();
 
     const res = await findMatches(id, { location: home, when: SUNDAY_10AM });
@@ -206,6 +208,7 @@ describe('POST /api/v1/problems/:id/matches', () => {
     expect(first).toEqual({
       technicianId: rahim.id,
       name: 'Rahim Uddin',
+      photoUrl: PHOTO,
       areaName: 'Mirpur',
       distanceKm: 1,
       rating: 4.6,
@@ -222,7 +225,13 @@ describe('POST /api/v1/problems/:id/matches', () => {
       ratingCount: 0,
       jobsDone: 0,
     });
-    expect(third).toMatchObject({ name: 'Karim Mia', matchedSkills: [], bestMatch: false });
+    // people without a photo show their initials in the app
+    expect(third).toMatchObject({
+      name: 'Karim Mia',
+      photoUrl: null,
+      matchedSkills: [],
+      bestMatch: false,
+    });
     expect(first.score).toBeUndefined();
   });
 

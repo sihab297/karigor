@@ -4,7 +4,7 @@ import type { UserDocument } from '../models/user.model';
 import { AppError } from '../utils/app-error';
 import type { ApprovalInput } from '../validators/admin.validators';
 
-const USER_FIELDS = 'name phone email status createdAt';
+const USER_FIELDS = 'name phone email photoUrl status createdAt';
 
 type ProfileWithUser = InstanceType<typeof TechnicianProfileModel> & { userId: UserDocument };
 
@@ -18,6 +18,7 @@ function withUser(profile: ProfileWithUser) {
       name: user.name,
       phone: user.phone,
       email: user.email,
+      photoUrl: user.photoUrl ?? null,
       status: user.status,
       joinedAt: user.createdAt,
     },

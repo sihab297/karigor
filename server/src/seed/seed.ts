@@ -25,10 +25,11 @@ function upsertById<T extends { _id: string }>(doc: T) {
   return { updateOne: { filter: { _id: doc._id }, update: { $set: doc }, upsert: true } };
 }
 
-async function upsertUser(user: {
+export async function upsertUser(user: {
   name: string;
   phone: string;
   email?: string;
+  photoUrl?: string;
   role: 'customer' | 'technician' | 'admin';
   passwordHash: string;
 }) {

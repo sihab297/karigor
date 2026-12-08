@@ -2,6 +2,7 @@ import { ArrowLeft, LoaderCircle, Phone, ShieldCheck } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router';
 import { Alert } from '../../components/Alert';
+import { Avatar } from '../../components/Avatar';
 import { Button } from '../../components/Button';
 import { ChatBox } from '../../components/bookings/ChatBox';
 import { StatusTag } from '../../components/bookings/StatusTag';
@@ -204,6 +205,11 @@ export default function JobDetailsPage() {
           {job.addressText !== null && job.status !== 'rejected' && job.status !== 'cancelled' && (
             <section className={cardClass} aria-label="Where to go">
               <div className="flex items-center gap-3">
+                <Avatar
+                  name={customer.name}
+                  photoUrl={customer.photoUrl}
+                  className="size-12 bg-pond-soft font-bold text-pond"
+                />
                 <div className="grid flex-1 leading-tight">
                   <b className="text-lg">{customer.name}</b>
                   {customer.phone && <span className="text-sm text-muted">{customer.phone}</span>}

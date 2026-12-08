@@ -13,7 +13,7 @@ const REVIEWS_SHOWN = 20;
 async function findVisibleTechnician(id: string, viewer: UserDocument) {
   const [user, profile] = isValidObjectId(id)
     ? await Promise.all([
-        UserModel.findOne({ _id: id, role: 'technician' }, 'name status createdAt'),
+        UserModel.findOne({ _id: id, role: 'technician' }, 'name photoUrl status createdAt'),
         TechnicianProfileModel.findOne({ userId: id }),
       ])
     : [null, null];
@@ -36,6 +36,7 @@ export async function getPublicProfile(id: string, viewer: UserDocument) {
     technician: {
       id: user.id as string,
       name: user.name,
+      photoUrl: user.photoUrl ?? null,
       areaName: profile.areaName,
       experienceYears: profile.experienceYears,
       rating: profile.ratingCount > 0 ? Math.round(profile.ratingAvg * 10) / 10 : null,

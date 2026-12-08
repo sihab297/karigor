@@ -40,7 +40,7 @@ export async function buildBookingViews(
 ) {
   const userIds = [...new Set(bookings.flatMap((b) => [key(b.customerId), key(b.technicianId)]))];
   const [users, services, profiles, reports, reviews] = await Promise.all([
-    UserModel.find({ _id: { $in: userIds } }, 'name phone'),
+    UserModel.find({ _id: { $in: userIds } }, 'name phone photoUrl'),
     ServiceModel.find({ _id: { $in: [...new Set(bookings.map((b) => b.serviceId))] } }, 'name'),
     TechnicianProfileModel.find(
       { userId: { $in: bookings.map((b) => b.technicianId) } },
@@ -92,6 +92,7 @@ export async function buildBookingViews(
       technician: {
         id: key(booking.technicianId),
         name: technician?.name ?? 'Karigor',
+        photoUrl: technician?.photoUrl ?? null,
         phone: contact ? (technician?.phone ?? null) : null,
         rating: profile && profile.ratingCount > 0 ? Math.round(profile.ratingAvg * 10) / 10 : null,
         ratingCount: profile?.ratingCount ?? 0,
@@ -103,6 +104,7 @@ export async function buildBookingViews(
             ? shortName(customer?.name ?? 'Customer')
             : (customer?.name ?? 'Customer'),
         phone: contact ? (customer?.phone ?? null) : null,
+        photoUrl: customer?.photoUrl ?? null,
       },
       statusHistory: booking.statusHistory.map((change) => ({
         status: change.status,

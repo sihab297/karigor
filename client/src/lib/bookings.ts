@@ -22,10 +22,11 @@ export interface Booking {
     id: string;
     name: string;
     phone: string | null;
+    photoUrl?: string | null;
     rating: number | null;
     ratingCount: number;
   };
-  customer: { id: string; name: string; phone: string | null };
+  customer: { id: string; name: string; phone: string | null; photoUrl?: string | null };
   statusHistory: { status: BookingStatus; at: string; by: 'customer' | 'technician' }[];
   // what the person looking can do next
   actions: BookingStatus[];
