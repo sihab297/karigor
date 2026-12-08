@@ -121,7 +121,7 @@ describe('protected pages', () => {
     loggedInAs(testUsers.technician);
     renderAt('/admin/catalog');
 
-    expect(await screen.findByRole('heading', { name: 'My profile' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'My jobs' })).toBeInTheDocument();
   });
 
   it('logs out from the header', async () => {

@@ -56,7 +56,10 @@ function job(extra: Partial<Booking> = {}): Booking {
   };
 }
 
-function signedIn(routes: Parameters<typeof mockApi>[0], me = profile()) {
+function signedIn(
+  routes: Parameters<typeof mockApi>[0],
+  me: ReturnType<typeof profile> | null = profile(),
+) {
   localStorage.setItem('karigor.token', 'saved-token');
   return mockApi({
     'GET /auth/me': () => ({ body: { data: { user: testUsers.technician } } }),
@@ -140,6 +143,29 @@ describe('My jobs', () => {
 
     expect(await screen.findByText('Not approved yet.')).toBeInTheDocument();
     expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+  });
+
+  it('asks for the NID photo, or the whole profile, when it is missing', async () => {
+    signedIn(
+      { 'GET /bookings': () => ({ body: { data: { bookings: [] } } }) },
+      profile({ approvalStatus: 'pending', hasNidPhoto: false }),
+    );
+    renderAt('/tech/jobs');
+    expect(await screen.findByRole('link', { name: 'Add my NID photo' })).toHaveAttribute(
+      'href',
+      '/tech/profile',
+    );
+  });
+
+  it('sends a technician without a profile to fill it in', async () => {
+    signedIn({ 'GET /bookings': () => ({ body: { data: { bookings: [] } } }) }, null);
+    renderAt('/tech/jobs');
+
+    expect(await screen.findByText('Fill in your profile first.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Fill in my profile' })).toHaveAttribute(
+      'href',
+      '/tech/profile',
+    );
   });
 });
 

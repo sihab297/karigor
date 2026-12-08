@@ -4,11 +4,12 @@ import { describe, expect, it } from 'vitest';
 import { mockApi, renderAt, testUsers } from '../test/helpers';
 
 describe('Login page', () => {
-  it('logs a technician in and takes them to their page', async () => {
+  it('logs a technician in and takes them to their jobs', async () => {
     const fetchMock = mockApi({
       'POST /auth/login': () => ({
         body: { data: { token: 'tok-123', user: testUsers.technician } },
       }),
+      'GET /bookings': () => ({ body: { data: { bookings: [] } } }),
     });
     const user = userEvent.setup();
     renderAt('/login');
@@ -17,7 +18,7 @@ describe('Login page', () => {
     await user.type(screen.getByLabelText('Password'), 'secret-pass');
     await user.click(screen.getByRole('button', { name: 'Log in' }));
 
-    expect(await screen.findByRole('heading', { name: 'My profile' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'My jobs' })).toBeTruthy();
     expect(localStorage.getItem('karigor.token')).toBe('tok-123');
     expect(JSON.parse(fetchMock.mock.calls[0]![1]!.body as string)).toEqual({
       phoneOrEmail: '01700000004',
