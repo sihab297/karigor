@@ -398,6 +398,83 @@ export const DEMO_KARIGORS: DemoKarigor[] = [
   },
 ];
 
+// filled in the profile but have not uploaded the NID photo yet,
+// so the admin can't approve them until they do
+export const DEMO_NO_NID: DemoKarigor[] = [
+  {
+    name: 'Sumon Mia',
+    phone: '01710000028',
+    area: 'Kumkumari',
+    serviceIds: ['plumber'],
+    approved: false,
+    experienceYears: 4,
+    ratingAvg: 0,
+    ratingCount: 0,
+    jobs: [0],
+    radiusKm: 8,
+    hours: DAY,
+  },
+  {
+    name: 'Rasel Ahmed',
+    phone: '01710000029',
+    area: 'Ashulia',
+    serviceIds: ['electrician'],
+    approved: false,
+    experienceYears: 6,
+    ratingAvg: 0,
+    ratingCount: 0,
+    jobs: [0],
+    radiusKm: 10,
+    hours: SHOP_HOURS,
+  },
+  {
+    name: 'Kawsar Hamid',
+    phone: '01710000030',
+    area: 'Khagan',
+    serviceIds: ['ac-repair'],
+    approved: false,
+    experienceYears: 3,
+    ratingAvg: 0,
+    ratingCount: 0,
+    jobs: [0],
+    radiusKm: 10,
+    hours: DAY,
+  },
+  {
+    name: 'Jasim Uddin',
+    phone: '01710000031',
+    area: 'Akran',
+    serviceIds: ['carpenter', 'painter'],
+    approved: false,
+    experienceYears: 8,
+    ratingAvg: 0,
+    ratingCount: 0,
+    jobs: [0, 0],
+    radiusKm: 12,
+    hours: DAY,
+  },
+  {
+    name: 'Sharmin Akter',
+    phone: '01710000032',
+    woman: true,
+    area: 'Gouripur',
+    serviceIds: ['cleaner'],
+    approved: false,
+    experienceYears: 2,
+    ratingAvg: 0,
+    ratingCount: 0,
+    jobs: [0],
+    radiusKm: 8,
+    hours: SHOP_HOURS,
+  },
+];
+
+// only signed up: they still have to fill in the profile and upload the NID photo
+export const DEMO_SIGNED_UP: DemoPerson[] = [
+  { name: 'Polash Sarkar', phone: '01710000033' },
+  { name: 'Bilal Hossain', phone: '01710000034' },
+];
+
 // every day of the week, so the demo works on any day
 export const DEMO_WORKING_DAYS = [0, 1, 2, 3, 4, 5, 6];
 

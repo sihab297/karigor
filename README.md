@@ -101,11 +101,17 @@ sample ID card picture for every karigor.
 | Role      | Phone                      | Password             |
 | --------- | -------------------------- | -------------------- |
 | Customers | 01810000001, 01810000002   | `TEST_USER_PASSWORD` |
-| Karigors  | 01710000001 to 01710000027 | `TEST_USER_PASSWORD` |
+| Karigors  | 01710000001 to 01710000034 | `TEST_USER_PASSWORD` |
 
 Every service has at least three approved karigors near DIU and one waiting for the admin. The ID
 cards are made-up samples marked "SAMPLE", not real documents. The older test technicians who are
 waiting for approval get a sample ID card too, so every card on the admin waiting list can be opened.
+
+Some karigors have not finished applying, so the sign-up path can be shown:
+
+- 01710000028 to 01710000032 filled in the profile but have not uploaded the NID photo, so the admin
+  can't approve them yet.
+- 01710000033 and 01710000034 only signed up and still have to fill in the profile.
 
 ## Putting it online
 
