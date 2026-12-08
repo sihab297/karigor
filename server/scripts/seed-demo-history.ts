@@ -22,7 +22,7 @@ import {
 } from '../src/seed/demo-history';
 import { upsertUser } from '../src/seed/seed';
 import { hashPassword } from '../src/utils/password';
-import { copyAvatar, DEMO_PHOTO } from './copy-avatar';
+import { checkDemoPhonesAreFree } from './demo-accounts';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MISSING = 'is missing in server/.env (see .env.example)';
@@ -80,27 +80,19 @@ async function main() {
     const serviceName = new Map(services.map((s) => [s.id as string, s.name]));
 
     // the background customers' numbers must not belong to anyone else
-    const taken = await UserModel.find({
-      phone: { $in: DEMO_HISTORY_CUSTOMERS.map((c) => c.phone) },
-    });
-    const clashes = taken.filter(
-      (user) => user.role !== 'customer' || !user.photoUrl?.includes(DEMO_PHOTO),
+    await checkDemoPhonesAreFree(
+      DEMO_HISTORY_CUSTOMERS.map((c) => ({ ...c, role: 'customer' as const })),
+      parsed.data.TEST_USER_PASSWORD,
     );
-    if (clashes.length > 0) {
-      const list = clashes.map((u) => `${u.phone} (${u.name})`).join(', ');
-      throw new Error(`These phone numbers already belong to other accounts: ${list}`);
-    }
 
     const passwordHash = await hashPassword(parsed.data.TEST_USER_PASSWORD);
     const customerByPhone = new Map<string, Types.ObjectId>();
     for (const [index, person] of DEMO_HISTORY_CUSTOMERS.entries()) {
-      const photoUrl = await copyAvatar(person, 80 + index);
       const user = await upsertUser({
         name: person.name,
         phone: person.phone,
         role: 'customer',
         passwordHash,
-        photoUrl,
       });
       // they joined a few weeks ago, so they don't count as new customers this week
       await UserModel.collection.updateOne(

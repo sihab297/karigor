@@ -6,7 +6,6 @@ export const DIU = { name: 'Daffodil Smart City', lat: 23.8791, lng: 90.3215 };
 export interface DemoPerson {
   name: string;
   phone: string;
-  woman?: boolean;
 }
 
 export interface DemoKarigor extends DemoPerson {
@@ -25,7 +24,7 @@ export interface DemoKarigor extends DemoPerson {
 
 export const DEMO_CUSTOMERS: DemoPerson[] = [
   { name: 'Rafiq Ahmed', phone: '01810000001' },
-  { name: 'Nadia Islam', phone: '01810000002', woman: true },
+  { name: 'Nadia Islam', phone: '01810000002' },
 ];
 
 const DAY = { start: '07:00', end: '23:00' };
@@ -316,7 +315,6 @@ export const DEMO_KARIGORS: DemoKarigor[] = [
   {
     name: 'Rina Akter',
     phone: '01710000022',
-    woman: true,
     area: 'Khagan',
     serviceIds: ['cleaner'],
     approved: true,
@@ -330,7 +328,6 @@ export const DEMO_KARIGORS: DemoKarigor[] = [
   {
     name: 'Shirin Begum',
     phone: '01710000023',
-    woman: true,
     area: 'Akran',
     serviceIds: ['cleaner'],
     approved: true,
@@ -344,7 +341,6 @@ export const DEMO_KARIGORS: DemoKarigor[] = [
   {
     name: 'Salma Khatun',
     phone: '01710000024',
-    woman: true,
     area: 'Chandgaon',
     serviceIds: ['cleaner'],
     approved: true,
@@ -358,7 +354,6 @@ export const DEMO_KARIGORS: DemoKarigor[] = [
   {
     name: 'Morium Begum',
     phone: '01710000025',
-    woman: true,
     area: 'Ashulia',
     serviceIds: ['cleaner'],
     approved: false,
@@ -456,7 +451,6 @@ export const DEMO_NO_NID: DemoKarigor[] = [
   {
     name: 'Sharmin Akter',
     phone: '01710000032',
-    woman: true,
     area: 'Gouripur',
     serviceIds: ['cleaner'],
     approved: false,
@@ -490,42 +484,6 @@ export function demoSkills(serviceSkills: string[][], index: number) {
   return serviceSkills.flatMap((skills) =>
     index % 3 === 2 && skills.length > 4 ? skills.slice(1) : skills,
   );
-}
-
-const SKIN = ['d08b5b', 'ae5d29', 'edb98a', '614335'];
-const MAN_HAIR = ['shortFlat', 'shortRound', 'shortWaved', 'theCaesar', 'sides', 'shortCurly'];
-const BEARD = ['beardLight', 'beardMedium', 'moustacheFancy'];
-const SHIRT = ['shirtCrewNeck', 'collarAndSweater', 'shirtVNeck', 'hoodie', 'blazerAndShirt'];
-const SCARF = ['25557c', '3c4f5c', '929598', 'ff488e', '65c9ff'];
-const BACKGROUND = ['b6e3f4', 'c0aede', 'd1d4f9', 'ffd5dc', 'ffdfbf'];
-
-// a free cartoon face from DiceBear (avataaars style); the seed copies it into Cloudinary
-export function demoAvatarUrl(person: DemoPerson, index: number) {
-  const pick = <T>(list: T[], shift = 0) => list[(index + shift) % list.length]!;
-  const params = new URLSearchParams({
-    seed: `demo-${index}`,
-    size: '256',
-    radius: '50',
-    skinColor: pick(SKIN),
-    backgroundColor: pick(BACKGROUND, 2),
-    clothing: pick(SHIRT, 1),
-    eyes: index % 2 === 0 ? 'happy' : 'default',
-    eyebrows: 'defaultNatural',
-    mouth: 'smile',
-    accessoriesProbability: '0',
-  });
-  if (person.woman) {
-    params.set('top', 'hijab');
-    params.set('hatColor', pick(SCARF));
-    params.set('facialHairProbability', '0');
-  } else {
-    params.set('top', pick(MAN_HAIR));
-    params.set('hairColor', '2c1b18');
-    params.set('facialHair', pick(BEARD));
-    params.set('facialHairColor', '2c1b18');
-    params.set('facialHairProbability', index % 4 === 3 ? '0' : '100');
-  }
-  return `https://api.dicebear.com/9.x/avataaars/png?${params.toString()}`;
 }
 
 function escapeXml(text: string) {

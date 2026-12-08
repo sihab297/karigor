@@ -1,6 +1,7 @@
 // Adds demo karigors and customers around Daffodil Smart City (DIU): npm run seed:demo -w server
 // Run "npm run seed -w server" first so the services exist.
 // Safe to run again: the demo people are matched by phone and put back to their starting state.
+// Names and photos changed in the app are kept.
 import mongoose from 'mongoose';
 import { z } from 'zod';
 import { connectDb } from '../src/config/db';
@@ -24,33 +25,21 @@ import {
 import { upsertUser } from '../src/seed/seed';
 import { TEST_TECHNICIANS } from '../src/seed/seed-data';
 import { hashPassword } from '../src/utils/password';
-import { copyAvatar, DEMO_PHOTO } from './copy-avatar';
+import { checkDemoPhonesAreFree } from './demo-accounts';
 
 const MISSING = 'is missing in server/.env (see .env.example)';
 const demoEnv = z.object({
   TEST_USER_PASSWORD: z.string({ error: MISSING }).min(8, 'must be at least 8 characters'),
 });
 
-// stop if a demo phone number already belongs to someone else (earlier demo runs are fine)
-async function checkPhonesAreFree() {
-  const wanted = [
-    ...DEMO_CUSTOMERS.map((p) => ({ ...p, role: 'customer' })),
-    ...[...DEMO_KARIGORS, ...DEMO_NO_NID, ...DEMO_SIGNED_UP].map((p) => ({
-      ...p,
-      role: 'technician',
-    })),
-  ];
-  const taken = await UserModel.find({ phone: { $in: wanted.map((p) => p.phone) } });
-  const clashes = taken.filter((user) => {
-    const demo = wanted.find((p) => p.phone === user.phone);
-    const earlierDemo = user.role === demo?.role && user.photoUrl?.includes(DEMO_PHOTO);
-    return demo && !earlierDemo && (demo.name !== user.name || demo.role !== user.role);
-  });
-  if (clashes.length > 0) {
-    const list = clashes.map((u) => `${u.phone} (${u.name})`).join(', ');
-    throw new Error(`These phone numbers already belong to other accounts: ${list}`);
-  }
-}
+// every demo account, so a run can check their phone numbers first
+const DEMO_ACCOUNTS = [
+  ...DEMO_CUSTOMERS.map((p) => ({ ...p, role: 'customer' as const })),
+  ...[...DEMO_KARIGORS, ...DEMO_NO_NID, ...DEMO_SIGNED_UP].map((p) => ({
+    ...p,
+    role: 'technician' as const,
+  })),
+];
 
 async function main() {
   const parsed = demoEnv.safeParse(process.env);
@@ -71,21 +60,14 @@ async function main() {
     }
     const skillsOf = new Map(services.map((s) => [s.id as string, s.skills.map((k) => k.id)]));
 
-    await checkPhonesAreFree();
+    await checkDemoPhonesAreFree(DEMO_ACCOUNTS, parsed.data.TEST_USER_PASSWORD);
     const passwordHash = await hashPassword(parsed.data.TEST_USER_PASSWORD);
     const admin = await UserModel.findOne({ role: 'admin' });
 
-    // the admin gets a face too, if they have none yet
-    if (admin && !admin.photoUrl) {
-      const photoUrl = await copyAvatar({ name: admin.name, phone: admin.phone }, 40);
-      if (photoUrl) await UserModel.updateOne({ _id: admin._id }, { photoUrl });
-    }
-
     const rows: Record<string, string>[] = [];
 
-    for (const [index, person] of DEMO_CUSTOMERS.entries()) {
-      const photoUrl = await copyAvatar(person, 30 + index);
-      await upsertUser({ ...person, role: 'customer', passwordHash, photoUrl });
+    for (const person of DEMO_CUSTOMERS) {
+      await upsertUser({ ...person, role: 'customer', passwordHash });
       rows.push({ role: 'customer', name: person.name, phone: person.phone });
     }
 
@@ -94,13 +76,11 @@ async function main() {
       const area = areas.find((a) => a.name === person.area);
       if (!area) throw new Error(`Unknown area: ${person.area}`);
 
-      const photoUrl = await copyAvatar(person, index);
       const user = await upsertUser({
         name: person.name,
         phone: person.phone,
         role: 'technician',
         passwordHash,
-        photoUrl,
       });
       const nidPhotoPublicId = withNid
         ? await uploadNidPhoto(Buffer.from(sampleIdCardSvg(person, index)), user.id as string)
@@ -160,9 +140,8 @@ async function main() {
     }
 
     // only signed up: no profile yet, so they start from the empty profile page
-    for (const [index, person] of DEMO_SIGNED_UP.entries()) {
-      const photoUrl = await copyAvatar(person, 70 + index);
-      const user = await upsertUser({ ...person, role: 'technician', passwordHash, photoUrl });
+    for (const person of DEMO_SIGNED_UP) {
+      const user = await upsertUser({ ...person, role: 'technician', passwordHash });
       await TechnicianProfileModel.deleteOne({ userId: user._id });
       rows.push({ role: 'karigor', name: person.name, phone: person.phone, status: 'no profile' });
     }

@@ -13,6 +13,7 @@ import ResultPage from './pages/customer/ResultPage';
 import MyBookingsPage from './pages/customer/MyBookingsPage';
 import BookingDetailsPage from './pages/customer/BookingDetailsPage';
 import TechnicianPublicPage from './pages/customer/TechnicianPublicPage';
+import AccountPage from './pages/AccountPage';
 import HomePage from './pages/HomePage';
 import LoginPage from './pages/LoginPage';
 import NotFoundPage from './pages/NotFoundPage';
@@ -49,6 +50,13 @@ export default function App() {
           <Route path="/admin/technicians" element={<AdminTechniciansPage />} />
           <Route path="/admin/catalog" element={<AdminCatalogPage />} />
           <Route path="/admin/bookings" element={<AdminBookingsPage />} />
+        </Route>
+      </Route>
+
+      {/* every role */}
+      <Route element={<RequireRole />}>
+        <Route element={<AppLayout />}>
+          <Route path="/account" element={<AccountPage />} />
         </Route>
       </Route>
 

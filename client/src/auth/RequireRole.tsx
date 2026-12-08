@@ -4,7 +4,8 @@ import { Navigate, Outlet, useLocation } from 'react-router';
 import { useAuth } from './auth-context';
 import { homePathFor, type Role } from './types';
 
-export function RequireRole({ role }: { role: Role }) {
+// without a role, anyone logged in may open the page
+export function RequireRole({ role }: { role?: Role }) {
   const { user, checking, checkError, retryCheck } = useAuth();
   const location = useLocation();
 
@@ -29,7 +30,7 @@ export function RequireRole({ role }: { role: Role }) {
     );
   }
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
-  if (user.role !== role) return <Navigate to={homePathFor(user.role)} replace />;
+  if (role && user.role !== role) return <Navigate to={homePathFor(user.role)} replace />;
 
   return <Outlet />;
 }
