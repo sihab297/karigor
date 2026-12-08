@@ -1,9 +1,11 @@
-import { Ban, LoaderCircle, Search } from 'lucide-react';
-import { useEffect, useId, useState, type FormEvent } from 'react';
+import { Ban, LoaderCircle } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { Alert } from '../../components/Alert';
 import { Button } from '../../components/Button';
 import { Modal } from '../../components/Modal';
 import { Pager } from '../../components/admin/Pager';
+import { SearchBox } from '../../components/admin/SearchBox';
+import { SortSelect, type SortOption } from '../../components/admin/SortSelect';
 import { StatusTag } from '../../components/bookings/StatusTag';
 import { api } from '../../lib/api';
 import { dhakaDateTime, type Booking } from '../../lib/bookings';
@@ -30,43 +32,26 @@ const USER_FILTERS = [
   { label: 'Blocked', query: 'status=blocked' },
 ];
 
+type BookingSort = 'newest' | 'oldest' | 'visit' | 'price';
+type UserSort = 'newest' | 'oldest' | 'name';
+
+const BOOKING_SORTS: SortOption<BookingSort>[] = [
+  { value: 'newest', label: 'Newest first' },
+  { value: 'oldest', label: 'Oldest first' },
+  { value: 'visit', label: 'Visit date' },
+  { value: 'price', label: 'Highest price' },
+];
+
+const USER_SORTS: SortOption<UserSort>[] = [
+  { value: 'newest', label: 'Newest first' },
+  { value: 'oldest', label: 'Oldest first' },
+  { value: 'name', label: 'Name (A to Z)' },
+];
+
 const chip = (on: boolean) =>
   `rounded-box border-[1.5px] px-3 py-1.5 text-sm font-semibold ${
     on ? 'border-tea bg-turmeric-soft' : 'border-line bg-white hover:border-tea'
   }`;
-
-function SearchBox({ label, onSearch }: { label: string; onSearch: (q: string) => void }) {
-  const id = useId();
-  const [text, setText] = useState('');
-  return (
-    <form
-      className="flex gap-2"
-      role="search"
-      onSubmit={(event: FormEvent) => {
-        event.preventDefault();
-        onSearch(text.trim());
-      }}
-    >
-      <label htmlFor={id} className="sr-only">
-        {label}
-      </label>
-      <span className="flex h-12 min-w-0 flex-1 items-center gap-2 rounded-box border-[1.5px] border-line bg-white px-3 focus-within:border-tea">
-        <Search size={18} className="text-muted" aria-hidden="true" />
-        <input
-          id={id}
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-          placeholder={label}
-          // w-0: the input takes its width from flex-1, so its default size can't widen the page on phones
-          className="w-0 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted/70"
-        />
-      </span>
-      <Button type="submit" variant="secondary">
-        Search
-      </Button>
-    </form>
-  );
-}
 
 function useList<T>(path: string) {
   const [data, setData] = useState<(Paged & T) | null>(null);
@@ -93,10 +78,12 @@ function useList<T>(path: string) {
 function BookingsPanel() {
   const [filter, setFilter] = useState('');
   const [q, setQ] = useState('');
+  const [sort, setSort] = useState<BookingSort>('newest');
   const [page, setPage] = useState(1);
   const params = new URLSearchParams({ page: String(page) });
   if (filter) params.set('status', filter);
   if (q) params.set('q', q);
+  if (sort !== 'newest') params.set('sort', sort);
   const { data, error } = useList<{ bookings: Booking[] }>(`/admin/bookings?${params}`);
 
   return (
@@ -108,21 +95,31 @@ function BookingsPanel() {
           setPage(1);
         }}
       />
-      <div className="flex flex-wrap gap-1.5" aria-label="Filter by status" role="group">
-        {BOOKING_FILTERS.map((f) => (
-          <button
-            key={f.label}
-            type="button"
-            aria-pressed={filter === f.statuses}
-            className={chip(filter === f.statuses)}
-            onClick={() => {
-              setFilter(f.statuses);
-              setPage(1);
-            }}
-          >
-            {f.label}
-          </button>
-        ))}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-1.5" aria-label="Filter by status" role="group">
+          {BOOKING_FILTERS.map((f) => (
+            <button
+              key={f.label}
+              type="button"
+              aria-pressed={filter === f.statuses}
+              className={chip(filter === f.statuses)}
+              onClick={() => {
+                setFilter(f.statuses);
+                setPage(1);
+              }}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+        <SortSelect
+          value={sort}
+          options={BOOKING_SORTS}
+          onChange={(value) => {
+            setSort(value);
+            setPage(1);
+          }}
+        />
       </div>
       {error && <Alert>{error}</Alert>}
       {!data ? (
@@ -176,6 +173,7 @@ const ROLE_NAMES = { customer: 'Customer', technician: 'Technician', admin: 'Adm
 function UsersPanel() {
   const [filter, setFilter] = useState('');
   const [q, setQ] = useState('');
+  const [sort, setSort] = useState<UserSort>('newest');
   const [page, setPage] = useState(1);
   const [confirming, setConfirming] = useState<AdminUser | null>(null);
   const [saving, setSaving] = useState<string | null>(null);
@@ -183,6 +181,7 @@ function UsersPanel() {
   const params = new URLSearchParams(filter);
   params.set('page', String(page));
   if (q) params.set('q', q);
+  if (sort !== 'newest') params.set('sort', sort);
   const { data, error, refresh } = useList<{ users: AdminUser[] }>(`/admin/users?${params}`);
 
   async function setStatus(user: AdminUser, status: 'active' | 'blocked') {
@@ -208,21 +207,31 @@ function UsersPanel() {
           setPage(1);
         }}
       />
-      <div className="flex flex-wrap gap-1.5" aria-label="Filter users" role="group">
-        {USER_FILTERS.map((f) => (
-          <button
-            key={f.label}
-            type="button"
-            aria-pressed={filter === f.query}
-            className={chip(filter === f.query)}
-            onClick={() => {
-              setFilter(f.query);
-              setPage(1);
-            }}
-          >
-            {f.label}
-          </button>
-        ))}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-1.5" aria-label="Filter users" role="group">
+          {USER_FILTERS.map((f) => (
+            <button
+              key={f.label}
+              type="button"
+              aria-pressed={filter === f.query}
+              className={chip(filter === f.query)}
+              onClick={() => {
+                setFilter(f.query);
+                setPage(1);
+              }}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+        <SortSelect
+          value={sort}
+          options={USER_SORTS}
+          onChange={(value) => {
+            setSort(value);
+            setPage(1);
+          }}
+        />
       </div>
       {(error || saveError) && <Alert>{error || saveError}</Alert>}
       {!data ? (

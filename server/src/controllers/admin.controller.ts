@@ -12,8 +12,7 @@ import {
 } from '../validators/admin.validators';
 
 export const getTechnicians: RequestHandler = async (req, res) => {
-  const { status } = technicianListQuery.parse(req.query);
-  res.json({ data: await listTechnicians(status) });
+  res.json({ data: await listTechnicians(technicianListQuery.parse(req.query)) });
 };
 
 export const getTechnicianNid: RequestHandler = async (req, res) => {

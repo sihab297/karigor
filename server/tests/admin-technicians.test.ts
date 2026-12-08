@@ -81,8 +81,56 @@ describe('GET /admin/technicians', () => {
     expect(res.body.data.technicians[0].user.name).toBe('Approved One');
   });
 
-  it('refuses an unknown tab', async () => {
+  it('refuses an unknown tab or sort', async () => {
     expect((await list('?status=maybe')).status).toBe(400);
+    expect((await list('?sort=random')).status).toBe(400);
+  });
+
+  it('searches by name, phone, area or service, inside the tab', async () => {
+    await makeTechnician('Sumon Mia', { areaName: 'Kumkumari' });
+    await makeTechnician('Rasel Ahmed', { areaName: 'Ashulia', serviceIds: ['electrician'] });
+    await makeTechnician('Sumon Approved', { approvalStatus: 'approved' });
+
+    const names = async (query: string) =>
+      (await list(query)).body.data.technicians.map((t: { user: { name: string } }) => t.user.name);
+
+    expect(await names('?q=sumon')).toEqual(['Sumon Mia']);
+    expect(await names('?q=ashulia')).toEqual(['Rasel Ahmed']);
+    expect(await names('?q=electric')).toEqual(['Rasel Ahmed']);
+    expect(await names('?q=01710000002')).toEqual(['Rasel Ahmed']);
+    expect(await names('?q=.*')).toEqual([]);
+
+    const res = await list('?q=sumon');
+    expect(res.body.data).toMatchObject({ total: 1, page: 1, pageSize: 10 });
+    // the tab counts stay the same while searching
+    expect(res.body.data.counts).toEqual({ pending: 2, approved: 1, rejected: 0 });
+  });
+
+  it('sorts by name or experience', async () => {
+    await makeTechnician('Kawsar Hamid', { experienceYears: 2 });
+    await makeTechnician('Babul Mia', { experienceYears: 9 });
+    await makeTechnician('Jasim Uddin', { experienceYears: 5 });
+
+    const names = async (query: string) =>
+      (await list(query)).body.data.technicians.map((t: { user: { name: string } }) => t.user.name);
+
+    expect(await names('')).toEqual(['Kawsar Hamid', 'Babul Mia', 'Jasim Uddin']);
+    expect(await names('?sort=newest')).toEqual(['Jasim Uddin', 'Babul Mia', 'Kawsar Hamid']);
+    expect(await names('?sort=name')).toEqual(['Babul Mia', 'Jasim Uddin', 'Kawsar Hamid']);
+    expect(await names('?sort=experience')).toEqual(['Babul Mia', 'Jasim Uddin', 'Kawsar Hamid']);
+  });
+
+  it('shows 10 at a time', async () => {
+    for (let i = 0; i < 12; i++) await makeTechnician(`Tech ${String(i).padStart(2, '0')}`);
+
+    const pageOne = await list();
+    const pageTwo = await list('?page=2');
+
+    expect(pageOne.body.data).toMatchObject({ total: 12, page: 1, pageSize: 10 });
+    expect(pageOne.body.data.technicians).toHaveLength(10);
+    expect(
+      pageTwo.body.data.technicians.map((t: { user: { name: string } }) => t.user.name),
+    ).toEqual(['Tech 10', 'Tech 11']);
   });
 });
 

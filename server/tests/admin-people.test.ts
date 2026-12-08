@@ -99,6 +99,24 @@ describe('GET /api/v1/admin/bookings', () => {
     expect(pageOne.body.data.bookings).toHaveLength(20);
     expect(pageTwo.body.data.bookings).toHaveLength(1);
   });
+
+  it('sorts by oldest first or highest price', async () => {
+    const first = await makeBooking(nusrat.id, 'completed');
+    const second = await makeBooking(tanvir.id, 'completed');
+    const third = await makeBooking(nusrat.id, 'requested');
+    await BookingModel.updateOne({ _id: first }, { finalPrice: 300 });
+    await BookingModel.updateOne({ _id: second }, { finalPrice: 900 });
+
+    const ids = async (query: string) =>
+      (await asAdmin('get', `/bookings${query}`)).body.data.bookings.map(
+        (b: { id: string }) => b.id,
+      );
+
+    expect(await ids('')).toEqual([third, second, first]);
+    expect(await ids('?sort=oldest')).toEqual([first, second, third]);
+    expect(await ids('?sort=price')).toEqual([second, first, third]);
+    expect((await asAdmin('get', '/bookings?sort=cheapest')).status).toBe(400);
+  });
 });
 
 describe('GET /api/v1/admin/users', () => {
@@ -122,6 +140,30 @@ describe('GET /api/v1/admin/users', () => {
     // typed symbols are plain text, not a pattern that matches everyone
     const symbols = await asAdmin('get', '/users?q=.*');
     expect(symbols.body.data.total).toBe(0);
+  });
+
+  it('sorts by newest, oldest or name', async () => {
+    const names = async (query: string) =>
+      (await asAdmin('get', `/users${query}`)).body.data.users.map((u: { name: string }) => u.name);
+
+    expect(await names('')).toEqual([
+      'Rahim Uddin',
+      'Tanvir Hasan',
+      'Nusrat Jahan',
+      'Karigor Admin',
+    ]);
+    expect(await names('?sort=oldest')).toEqual([
+      'Karigor Admin',
+      'Nusrat Jahan',
+      'Tanvir Hasan',
+      'Rahim Uddin',
+    ]);
+    expect(await names('?sort=name')).toEqual([
+      'Karigor Admin',
+      'Nusrat Jahan',
+      'Rahim Uddin',
+      'Tanvir Hasan',
+    ]);
   });
 });
 
