@@ -9,7 +9,6 @@ import areas from '../src/data/areas.json' with { type: 'json' };
 import { ServiceModel } from '../src/models/service.model';
 import { TechnicianProfileModel } from '../src/models/technician-profile.model';
 import { UserModel, type UserDocument } from '../src/models/user.model';
-import { cloudinaryClient } from '../src/services/cloudinary';
 import { uploadNidPhoto } from '../src/services/nid-storage';
 import {
   DEMO_CUSTOMERS,
@@ -17,39 +16,20 @@ import {
   DEMO_NO_NID,
   DEMO_SIGNED_UP,
   DEMO_WORKING_DAYS,
-  demoAvatarUrl,
   demoSkills,
   demoSpot,
   sampleIdCardSvg,
   type DemoKarigor,
-  type DemoPerson,
 } from '../src/seed/demo-data';
 import { upsertUser } from '../src/seed/seed';
 import { TEST_TECHNICIANS } from '../src/seed/seed-data';
 import { hashPassword } from '../src/utils/password';
+import { copyAvatar, DEMO_PHOTO } from './copy-avatar';
 
 const MISSING = 'is missing in server/.env (see .env.example)';
 const demoEnv = z.object({
   TEST_USER_PASSWORD: z.string({ error: MISSING }).min(8, 'must be at least 8 characters'),
 });
-
-// Cloudinary fetches the picture from DiceBear and keeps its own copy
-async function copyAvatar(person: DemoPerson, index: number) {
-  try {
-    const result = await cloudinaryClient().uploader.upload(demoAvatarUrl(person, index), {
-      public_id: `karigor/avatars/demo-${person.phone}`,
-      resource_type: 'image',
-      overwrite: true,
-      invalidate: true,
-    });
-    return result.secure_url;
-  } catch {
-    console.warn(`  No photo for ${person.name}; the app will show initials.`);
-    return undefined;
-  }
-}
-
-const DEMO_PHOTO = '/karigor/avatars/demo-';
 
 // stop if a demo phone number already belongs to someone else (earlier demo runs are fine)
 async function checkPhonesAreFree() {

@@ -65,18 +65,19 @@ Open <http://localhost:5173>. The home page shows "API connected" when both part
 
 Run these from the `karigor` folder:
 
-| Command                       | What it does                                                                       |
-| ----------------------------- | ---------------------------------------------------------------------------------- |
-| `npm run dev`                 | Start the API and the website together                                             |
-| `npm test`                    | Run all automatic tests                                                            |
-| `npm run lint`                | Check the code for mistakes (ESLint)                                               |
-| `npm run format`              | Format all code (Prettier)                                                         |
-| `npm run typecheck`           | Check TypeScript types                                                             |
-| `npm run check`               | Format check + lint + typecheck + tests (run before every commit)                  |
-| `npm run build`               | Build the API and the website for production                                       |
-| `npm run seed -w server`      | Fill the database with the catalog, an admin and test accounts (safe to run again) |
-| `npm run seed:demo -w server` | Add demo karigors and customers around Daffodil Smart City (DIU), with photos      |
-| `npm run test:ai -w server`   | Try the AI on 22 real-looking problems (needs a Claude or Gemini key)              |
+| Command                               | What it does                                                                       |
+| ------------------------------------- | ---------------------------------------------------------------------------------- |
+| `npm run dev`                         | Start the API and the website together                                             |
+| `npm test`                            | Run all automatic tests                                                            |
+| `npm run lint`                        | Check the code for mistakes (ESLint)                                               |
+| `npm run format`                      | Format all code (Prettier)                                                         |
+| `npm run typecheck`                   | Check TypeScript types                                                             |
+| `npm run check`                       | Format check + lint + typecheck + tests (run before every commit)                  |
+| `npm run build`                       | Build the API and the website for production                                       |
+| `npm run seed -w server`              | Fill the database with the catalog, an admin and test accounts (safe to run again) |
+| `npm run seed:demo -w server`         | Add demo karigors and customers around Daffodil Smart City (DIU), with photos      |
+| `npm run seed:demo-history -w server` | Add past bookings and reviews from background customers, for the admin dashboard   |
+| `npm run test:ai -w server`           | Try the AI on 22 real-looking problems (needs a Claude or Gemini key)              |
 
 ## Test accounts
 
@@ -112,6 +113,12 @@ Some karigors have not finished applying, so the sign-up path can be shown:
 - 01710000028 to 01710000032 filled in the profile but have not uploaded the NID photo, so the admin
   can't approve them yet.
 - 01710000033 and 01710000034 only signed up and still have to fill in the profile.
+
+`npm run seed:demo-history -w server` (after `seed:demo`) gives the admin dashboard something to
+show: six background customers (01810000003 to 01810000008, same password) with about 30 past
+bookings over the last 14 days. Most are completed with a price and a review, a few were
+cancelled or not accepted. Running it again replaces that history with a fresh one ending today. It
+never touches 01810000001 and 01810000002, so those stay clean for a live demo.
 
 ## Putting it online
 

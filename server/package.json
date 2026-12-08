@@ -12,7 +12,8 @@
     "test:watch": "vitest",
     "test:ai": "tsx --env-file-if-exists=.env scripts/test-ai.ts",
     "seed": "tsx --env-file-if-exists=.env scripts/seed.ts",
-    "seed:demo": "tsx --env-file-if-exists=.env scripts/seed-demo.ts"
+    "seed:demo": "tsx --env-file-if-exists=.env scripts/seed-demo.ts",
+    "seed:demo-history": "tsx --env-file-if-exists=.env scripts/seed-demo-history.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.7.0",
