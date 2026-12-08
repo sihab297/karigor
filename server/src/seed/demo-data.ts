@@ -101,7 +101,7 @@ export const DEMO_KARIGORS: DemoKarigor[] = [
     hours: LONG_DAY,
   },
   {
-    name: 'Sohel Rana',
+    name: 'Masud Rana',
     phone: '01710000006',
     area: 'Khagan',
     serviceIds: ['electrician', 'ac-repair'],

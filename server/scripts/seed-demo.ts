@@ -8,7 +8,7 @@ import { env } from '../src/config/env';
 import areas from '../src/data/areas.json' with { type: 'json' };
 import { ServiceModel } from '../src/models/service.model';
 import { TechnicianProfileModel } from '../src/models/technician-profile.model';
-import { UserModel } from '../src/models/user.model';
+import { UserModel, type UserDocument } from '../src/models/user.model';
 import { cloudinaryClient } from '../src/services/cloudinary';
 import { uploadNidPhoto } from '../src/services/nid-storage';
 import {
@@ -22,6 +22,7 @@ import {
   type DemoPerson,
 } from '../src/seed/demo-data';
 import { upsertUser } from '../src/seed/seed';
+import { TEST_TECHNICIANS } from '../src/seed/seed-data';
 import { hashPassword } from '../src/utils/password';
 
 const MISSING = 'is missing in server/.env (see .env.example)';
@@ -45,7 +46,9 @@ async function copyAvatar(person: DemoPerson, index: number) {
   }
 }
 
-// stop if a demo phone number already belongs to someone else
+const DEMO_PHOTO = '/karigor/avatars/demo-';
+
+// stop if a demo phone number already belongs to someone else (earlier demo runs are fine)
 async function checkPhonesAreFree() {
   const wanted = [
     ...DEMO_CUSTOMERS.map((p) => ({ ...p, role: 'customer' })),
@@ -54,7 +57,8 @@ async function checkPhonesAreFree() {
   const taken = await UserModel.find({ phone: { $in: wanted.map((p) => p.phone) } });
   const clashes = taken.filter((user) => {
     const demo = wanted.find((p) => p.phone === user.phone);
-    return demo && (demo.name !== user.name || demo.role !== user.role);
+    const earlierDemo = user.role === demo?.role && user.photoUrl?.includes(DEMO_PHOTO);
+    return demo && !earlierDemo && (demo.name !== user.name || demo.role !== user.role);
   });
   if (clashes.length > 0) {
     const list = clashes.map((u) => `${u.phone} (${u.name})`).join(', ');
@@ -153,6 +157,24 @@ async function main() {
         area: area.name,
         status: person.approved ? 'approved' : 'waiting',
       });
+    }
+
+    // the older test karigors waiting for approval get a sample ID card too,
+    // so every card on the admin's waiting list can be opened
+    const waitingTests = await TechnicianProfileModel.find({
+      approvalStatus: 'pending',
+      nidPhotoPublicId: { $exists: false },
+    }).populate<{ userId: UserDocument }>('userId', 'name phone');
+    const testPhones = new Set(TEST_TECHNICIANS.map((t) => t.phone));
+    for (const [index, profile] of waitingTests.entries()) {
+      const user = profile.userId;
+      if (!user || !testPhones.has(user.phone)) continue;
+      const nidPhotoPublicId = await uploadNidPhoto(
+        Buffer.from(sampleIdCardSvg({ name: user.name, phone: user.phone }, 50 + index)),
+        user.id as string,
+      );
+      await TechnicianProfileModel.updateOne({ _id: profile._id }, { nidPhotoPublicId });
+      rows.push({ role: 'karigor', name: user.name, phone: user.phone, status: 'waiting' });
     }
 
     console.log('\nDemo data is ready:');

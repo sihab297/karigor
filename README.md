@@ -104,7 +104,8 @@ sample ID card picture for every karigor.
 | Karigors  | 01710000001 to 01710000027 | `TEST_USER_PASSWORD` |
 
 Every service has at least three approved karigors near DIU and one waiting for the admin. The ID
-cards are made-up samples marked "SAMPLE", not real documents.
+cards are made-up samples marked "SAMPLE", not real documents. The older test technicians who are
+waiting for approval get a sample ID card too, so every card on the admin waiting list can be opened.
 
 ## Putting it online
 
