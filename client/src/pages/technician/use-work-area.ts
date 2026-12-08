@@ -6,12 +6,18 @@ import type { Area, LatLng, TechnicianProfile } from './profile-types';
 // the technician's own profile and the area list, to describe where each job is
 export function useWorkArea() {
   const [profile, setProfile] = useState<TechnicianProfile | null>(null);
+  // true once we know whether they have a profile at all
+  const [profileLoaded, setProfileLoaded] = useState(false);
   const [areas, setAreas] = useState<Area[]>([]);
 
   useEffect(() => {
     let stillHere = true;
     api<{ profile: TechnicianProfile | null }>('/technicians/me/profile')
-      .then((data) => stillHere && setProfile(data.profile))
+      .then((data) => {
+        if (!stillHere) return;
+        setProfile(data.profile);
+        setProfileLoaded(true);
+      })
       .catch(() => undefined);
     api<{ areas: Area[] }>('/areas')
       .then((data) => stillHere && setAreas(data.areas))
@@ -30,5 +36,5 @@ export function useWorkArea() {
     return [area, away].filter(Boolean).join(' · ');
   }
 
-  return { profile, setProfile, describePlace };
+  return { profile, profileLoaded, setProfile, describePlace };
 }

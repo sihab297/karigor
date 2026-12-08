@@ -87,23 +87,41 @@ function JobCard({ job, place }: { job: Booking; place: string }) {
   );
 }
 
+const profileLink = 'font-semibold text-pond underline underline-offset-2';
+
 function TakingJobs({
   profile,
+  loaded,
   onChange,
 }: {
   profile: TechnicianProfile | null;
+  loaded: boolean;
   onChange: (profile: TechnicianProfile) => void;
 }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  if (!profile) return null;
+  if (!profile) {
+    if (!loaded) return null;
+    return (
+      <div className="rounded-box bg-turmeric-soft px-4 py-3.5">
+        <b>Fill in your profile first.</b> Tell customers what you do and where you work, then the
+        admin can approve you.{' '}
+        <Link to="/tech/profile" className={profileLink}>
+          Fill in my profile
+        </Link>
+      </div>
+    );
+  }
 
   if (profile.approvalStatus !== 'approved') {
     return (
       <div className="rounded-box bg-turmeric-soft px-4 py-3.5">
-        <b>Not approved yet.</b> You'll get job requests once the admin approves your profile.{' '}
-        <Link to="/tech/profile" className="font-semibold text-pond underline underline-offset-2">
-          See my profile
+        <b>Not approved yet.</b>{' '}
+        {profile.hasNidPhoto
+          ? "You'll get job requests once the admin approves your profile."
+          : 'Add your NID photo so the admin can approve you.'}{' '}
+        <Link to="/tech/profile" className={profileLink}>
+          {profile.hasNidPhoto ? 'See my profile' : 'Add my NID photo'}
         </Link>
       </div>
     );
@@ -147,7 +165,7 @@ function TakingJobs({
 
 export default function MyJobsPage() {
   useDocumentTitle('My jobs');
-  const { profile, setProfile, describePlace } = useWorkArea();
+  const { profile, profileLoaded, setProfile, describePlace } = useWorkArea();
   const [jobs, setJobs] = useState<Booking[] | null>(null);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -185,7 +203,7 @@ export default function MyJobsPage() {
   return (
     <div className="mx-auto grid max-w-3xl gap-5">
       <h1 className="text-3xl font-extrabold">My jobs</h1>
-      <TakingJobs profile={profile} onChange={setProfile} />
+      <TakingJobs profile={profile} loaded={profileLoaded} onChange={setProfile} />
 
       {error ? (
         <div className="grid max-w-md gap-4">

@@ -72,6 +72,51 @@ describe('new technician', () => {
       experienceYears: 5,
     });
     expect(screen.getAllByText('Profile saved.').length).toBeGreaterThan(0);
+
+    // no NID photo yet, so the pop-up asks for it
+    const dialog = screen.getByRole('dialog', { name: 'Details saved' });
+    expect(
+      within(dialog).getByText(/add a clear photo of the front of your NID/),
+    ).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Later' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(fetchMock.mock.calls.filter(([, init]) => init?.method === 'PUT')).toHaveLength(1);
+  });
+
+  it('says the profile went to the admin, and can open My jobs', async () => {
+    const withNid = { ...savedProfile, hasNidPhoto: true };
+    asTechnician({
+      'GET /technicians/me/profile': () => ({ body: { data: { profile: withNid } } }),
+      'PUT /technicians/me/profile': () => ({ body: { data: { profile: withNid } } }),
+      'GET /bookings': () => ({ body: { data: { bookings: [] } } }),
+    });
+    const user = userEvent.setup();
+    renderAt('/tech/profile');
+
+    await user.click(await screen.findByRole('button', { name: 'Save profile' }));
+
+    const dialog = await screen.findByRole('dialog', { name: 'Profile sent for approval' });
+    expect(within(dialog).getByText(/admin will check your details/)).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Go to my jobs' }));
+    expect(await screen.findByRole('heading', { name: 'My jobs' })).toBeInTheDocument();
+  });
+
+  it('tells an approved technician the changes are live', async () => {
+    const approved = { ...savedProfile, approvalStatus: 'approved', hasNidPhoto: true };
+    asTechnician({
+      'GET /technicians/me/profile': () => ({ body: { data: { profile: approved } } }),
+      'PUT /technicians/me/profile': () => ({ body: { data: { profile: approved } } }),
+    });
+    const user = userEvent.setup();
+    renderAt('/tech/profile');
+
+    await user.click(await screen.findByRole('button', { name: 'Save profile' }));
+
+    const dialog = await screen.findByRole('dialog', { name: 'Profile saved' });
+    expect(within(dialog).getByText(/Customers near Mirpur/)).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Stay on my profile' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'My profile' })).toBeInTheDocument();
   });
 
   it('moves the pin to the chosen area', async () => {

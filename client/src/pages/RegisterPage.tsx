@@ -53,7 +53,10 @@ export default function RegisterPage() {
     setSending(true);
     try {
       const created = await register(form);
-      navigate(homePathFor(created.role), { replace: true });
+      // a new karigor fills in their profile first
+      navigate(created.role === 'technician' ? '/tech/profile' : homePathFor(created.role), {
+        replace: true,
+      });
     } catch (error) {
       setErrors(formErrorsFrom(error));
       setSending(false);

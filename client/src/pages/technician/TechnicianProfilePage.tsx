@@ -5,6 +5,7 @@ import { Button } from '../../components/Button';
 import { DayPicker } from '../../components/profile/DayPicker';
 import { LocationPicker } from '../../components/profile/LocationPicker';
 import { NidUpload } from '../../components/profile/NidUpload';
+import { ProfileSavedDialog } from '../../components/profile/ProfileSavedDialog';
 import { ServicePicker } from '../../components/profile/ServicePicker';
 import { StatusBanner } from '../../components/profile/StatusBanner';
 import { StepCard } from '../../components/profile/StepCard';
@@ -63,6 +64,7 @@ export default function TechnicianProfilePage() {
   const [errors, setErrors] = useState<FormErrors>(noErrors);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState('');
+  const [showSaved, setShowSaved] = useState(false);
   const [locationNote, setLocationNote] = useState('');
   const [toggling, setToggling] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -180,6 +182,7 @@ export default function TechnicianProfilePage() {
         }
       }
       setNotice('Profile saved.');
+      setShowSaved(true);
     } catch (error) {
       const found = formErrorsFrom(error);
       setErrors(
@@ -412,6 +415,19 @@ export default function TechnicianProfilePage() {
           </p>
         )}
       </div>
+
+      {showSaved && profile && (
+        <ProfileSavedDialog
+          profile={profile}
+          onClose={() => setShowSaved(false)}
+          onAddNid={() => {
+            setShowSaved(false);
+            document
+              .getElementById('step-4')
+              ?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+          }}
+        />
+      )}
     </form>
   );
 }

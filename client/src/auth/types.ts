@@ -19,7 +19,7 @@ export interface RegisterInput {
 }
 
 export function homePathFor(role: Role) {
-  if (role === 'technician') return '/tech/profile';
+  if (role === 'technician') return '/tech/jobs';
   if (role === 'admin') return '/admin';
   return '/request';
 }
