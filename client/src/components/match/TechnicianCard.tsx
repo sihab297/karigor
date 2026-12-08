@@ -1,6 +1,7 @@
 import { Check, Star } from 'lucide-react';
 import { firstName } from '../../lib/names';
 import type { Match } from '../../pages/customer/problem-types';
+import { Avatar } from '../Avatar';
 import { Button } from '../Button';
 
 function years(count: number) {
@@ -31,12 +32,11 @@ export function TechnicianCard({ match, onBook }: TechnicianCardProps) {
       )}
 
       <div className="flex items-center gap-3">
-        <span
-          aria-hidden="true"
-          className="grid size-12 shrink-0 place-items-center rounded-full bg-turmeric-soft font-heading text-xl font-extrabold"
-        >
-          {match.name[0]}
-        </span>
+        <Avatar
+          name={match.name}
+          photoUrl={match.photoUrl}
+          className="size-12 bg-turmeric-soft font-heading text-lg font-extrabold"
+        />
         <div>
           <h3 className="text-[21px] leading-tight font-bold">{match.name}</h3>
           <p className="text-[15px] text-muted">

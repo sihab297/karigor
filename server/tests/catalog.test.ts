@@ -88,11 +88,16 @@ describe('GET /services', () => {
 });
 
 describe('GET /areas', () => {
-  it('lists the Dhaka areas with map positions', async () => {
+  it('lists the Dhaka areas, including the ones near DIU, with map positions', async () => {
     const res = await request(app).get('/api/v1/areas');
 
     expect(res.status).toBe(200);
-    expect(res.body.data.areas).toHaveLength(22);
-    expect(res.body.data.areas[0]).toEqual({ name: 'Badda', lat: 23.7806, lng: 90.4265 });
+    expect(res.body.data.areas).toHaveLength(31);
+    expect(res.body.data.areas[0]).toEqual({ name: 'Akran', lat: 23.8591, lng: 90.3084 });
+    expect(res.body.data.areas).toContainEqual({
+      name: 'Daffodil Smart City',
+      lat: 23.8791,
+      lng: 90.3215,
+    });
   });
 });

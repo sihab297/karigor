@@ -34,6 +34,12 @@ const userSchema = new Schema(
     passwordHash: { type: String, required: true, select: false },
     role: { type: String, enum: USER_ROLES, required: [true, 'Role is required'] },
     status: { type: String, enum: USER_STATUSES, default: 'active' },
+    // a public picture link; people without one show their initials
+    photoUrl: {
+      type: String,
+      trim: true,
+      match: [/^https:\/\/\S+$/, 'Photo link must start with https://'],
+    },
   },
   { collection: 'users', timestamps: true, toJSON: toJSONOptions(['passwordHash']) },
 );

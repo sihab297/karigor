@@ -11,6 +11,7 @@ export interface AdminTechnician extends TechnicianProfile {
     name: string;
     phone: string;
     email?: string;
+    photoUrl?: string | null;
     status: 'active' | 'blocked';
     joinedAt: string;
   };

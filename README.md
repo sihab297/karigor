@@ -65,17 +65,18 @@ Open <http://localhost:5173>. The home page shows "API connected" when both part
 
 Run these from the `karigor` folder:
 
-| Command                     | What it does                                                                       |
-| --------------------------- | ---------------------------------------------------------------------------------- |
-| `npm run dev`               | Start the API and the website together                                             |
-| `npm test`                  | Run all automatic tests                                                            |
-| `npm run lint`              | Check the code for mistakes (ESLint)                                               |
-| `npm run format`            | Format all code (Prettier)                                                         |
-| `npm run typecheck`         | Check TypeScript types                                                             |
-| `npm run check`             | Format check + lint + typecheck + tests (run before every commit)                  |
-| `npm run build`             | Build the API and the website for production                                       |
-| `npm run seed -w server`    | Fill the database with the catalog, an admin and test accounts (safe to run again) |
-| `npm run test:ai -w server` | Try the AI on 22 real-looking problems (needs a Claude or Gemini key)              |
+| Command                       | What it does                                                                       |
+| ----------------------------- | ---------------------------------------------------------------------------------- |
+| `npm run dev`                 | Start the API and the website together                                             |
+| `npm test`                    | Run all automatic tests                                                            |
+| `npm run lint`                | Check the code for mistakes (ESLint)                                               |
+| `npm run format`              | Format all code (Prettier)                                                         |
+| `npm run typecheck`           | Check TypeScript types                                                             |
+| `npm run check`               | Format check + lint + typecheck + tests (run before every commit)                  |
+| `npm run build`               | Build the API and the website for production                                       |
+| `npm run seed -w server`      | Fill the database with the catalog, an admin and test accounts (safe to run again) |
+| `npm run seed:demo -w server` | Add demo karigors and customers around Daffodil Smart City (DIU), with photos      |
+| `npm run test:ai -w server`   | Try the AI on 22 real-looking problems (needs a Claude or Gemini key)              |
 
 ## Test accounts
 
@@ -89,6 +90,21 @@ After `npm run seed -w server`:
 
 Technicians 01700000018 and 01700000019 are waiting for admin approval, and 01700000009 is on
 leave (not accepting jobs).
+
+### Demo data near DIU
+
+`npm run seed:demo -w server` (after `npm run seed`) adds people around Daffodil Smart City:
+Khagan, Akran, Kumkumari, Chandgaon, Gouripur, Ashulia, Birulia and Zirabo. It needs Cloudinary
+in `server/.env`, because it copies a free cartoon photo (DiceBear avataaars) for everyone and a
+sample ID card picture for every karigor.
+
+| Role      | Phone                      | Password             |
+| --------- | -------------------------- | -------------------- |
+| Customers | 01810000001, 01810000002   | `TEST_USER_PASSWORD` |
+| Karigors  | 01710000001 to 01710000027 | `TEST_USER_PASSWORD` |
+
+Every service has at least three approved karigors near DIU and one waiting for the admin. The ID
+cards are made-up samples marked "SAMPLE", not real documents.
 
 ## Putting it online
 

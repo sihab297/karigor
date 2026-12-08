@@ -4,6 +4,7 @@ import { NavLink, Outlet, useNavigate } from 'react-router';
 import { useAuth } from '../auth/auth-context';
 import { menus, roleNames } from '../auth/menus';
 import { homePathFor } from '../auth/types';
+import { Avatar } from './Avatar';
 import { Logo } from './Logo';
 
 export function AppLayout() {
@@ -82,7 +83,12 @@ export function AppLayout() {
           </nav>
 
           <div className={`ml-auto ${showUserFrom} items-center gap-3`}>
-            <span className="whitespace-nowrap text-right leading-tight">
+            <Avatar
+              name={user.name}
+              photoUrl={user.photoUrl}
+              className="size-10 bg-turmeric-soft text-sm font-bold"
+            />
+            <span className="whitespace-nowrap leading-tight">
               <span className="block font-semibold">{user.name}</span>
               <span className="block text-sm text-muted">{roleNames[user.role]}</span>
             </span>
@@ -114,12 +120,19 @@ export function AppLayout() {
             id="mobile-menu"
             className={`border-t border-line bg-white px-4 pb-4 pt-3 ${hideFrom}`}
           >
-            <p className="px-1 pb-3 leading-tight">
-              <span className="block font-semibold">{user.name}</span>
-              <span className="block text-sm text-muted">
-                {roleNames[user.role]} · {user.phone}
-              </span>
-            </p>
+            <div className="flex items-center gap-3 px-1 pb-3">
+              <Avatar
+                name={user.name}
+                photoUrl={user.photoUrl}
+                className="size-10 bg-turmeric-soft text-sm font-bold"
+              />
+              <p className="leading-tight">
+                <span className="block font-semibold">{user.name}</span>
+                <span className="block text-sm text-muted">
+                  {roleNames[user.role]} · {user.phone}
+                </span>
+              </p>
+            </div>
             <nav aria-label="Main">
               <ul className="grid gap-1">
                 {links.map(({ to, label, icon: Icon }) => (

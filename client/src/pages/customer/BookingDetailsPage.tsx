@@ -2,6 +2,7 @@ import { ArrowLeft, LoaderCircle, Phone, Star } from 'lucide-react';
 import { useCallback, useEffect, useId, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router';
 import { Alert } from '../../components/Alert';
+import { Avatar } from '../../components/Avatar';
 import { Button } from '../../components/Button';
 import { ChatBox } from '../../components/bookings/ChatBox';
 import { ReviewCard } from '../../components/bookings/ReviewCard';
@@ -17,14 +18,6 @@ import { firstName } from '../../lib/names';
 import { useDocumentTitle } from '../../lib/use-document-title';
 
 const cardClass = 'grid gap-3.5 rounded-box border border-line bg-white p-4 sm:p-5';
-
-function initials(name: string) {
-  return name
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? '')
-    .join('');
-}
 
 function CancelDialog({
   booking,
@@ -250,12 +243,11 @@ export default function BookingDetailsPage() {
         <div className="grid gap-5">
           <section className={cardClass} aria-label="Your karigor">
             <div className="flex items-center gap-3">
-              <span
-                aria-hidden="true"
-                className="grid size-12 shrink-0 place-items-center rounded-full bg-pond-soft font-bold text-pond"
-              >
-                {initials(tech.name)}
-              </span>
+              <Avatar
+                name={tech.name}
+                photoUrl={tech.photoUrl}
+                className="size-12 bg-pond-soft font-bold text-pond"
+              />
               <div className="grid flex-1 leading-tight">
                 <b className="text-lg">{tech.name}</b>
                 <span className="flex items-center gap-1 text-sm text-muted">

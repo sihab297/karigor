@@ -27,11 +27,12 @@ interface TechnicianRow {
   experienceYears: number;
   jobsDone?: Record<string, number>;
   distanceM: number;
-  user: { name: string };
+  user: { name: string; photoUrl?: string };
 }
 
 interface Match extends Candidate {
   name: string;
+  photoUrl: string | null;
   areaName: string;
   experienceYears: number;
 }
@@ -120,6 +121,7 @@ export async function findMatches(
     .map((row) => ({
       userId: row.userId.toString(),
       name: row.user.name,
+      photoUrl: row.user.photoUrl ?? null,
       areaName: row.areaName,
       distanceKm: row.distanceM / 1000,
       skillIds: row.skillIds,
@@ -142,6 +144,7 @@ export async function findMatches(
     matches: top.map((match, index) => ({
       technicianId: match.userId,
       name: match.name,
+      photoUrl: match.photoUrl,
       areaName: match.areaName,
       distanceKm: Math.round(match.distanceKm * 10) / 10,
       rating: match.ratingCount > 0 ? Math.round(match.ratingAvg * 10) / 10 : null,

@@ -7,6 +7,7 @@ import { formatTime } from '../../lib/time';
 import type { AdminTechnician } from '../../pages/admin/admin-types';
 import type { Service } from '../../pages/technician/profile-types';
 import { Alert } from '../Alert';
+import { Avatar } from '../Avatar';
 import { Button } from '../Button';
 
 const quickReasons = {
@@ -64,12 +65,11 @@ export function TechnicianReviewCard({
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-center gap-3">
-          <span
-            className="grid size-11 shrink-0 place-items-center rounded-full bg-turmeric-soft text-lg font-bold"
-            aria-hidden="true"
-          >
-            {user.name.charAt(0)}
-          </span>
+          <Avatar
+            name={user.name}
+            photoUrl={user.photoUrl}
+            className="size-12 bg-turmeric-soft font-bold"
+          />
           <div>
             <h2 className="text-xl font-bold">{user.name}</h2>
             <p className="text-[15px] text-muted">

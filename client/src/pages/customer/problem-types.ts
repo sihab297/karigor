@@ -46,6 +46,7 @@ export interface ProblemReport {
 export interface Match {
   technicianId: string;
   name: string;
+  photoUrl?: string | null;
   areaName: string;
   distanceKm: number;
   rating: number | null;
