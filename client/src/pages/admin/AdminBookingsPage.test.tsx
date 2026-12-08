@@ -81,6 +81,42 @@ describe('Admin bookings and users', () => {
     );
   });
 
+  it('sorts bookings and users', async () => {
+    const fetchMock = signedInAdmin({
+      'GET /admin/bookings?page=1': () => ({ body: { data: { ...page, bookings: [booking()] } } }),
+      'GET /admin/bookings?page=1&sort=price': () => ({
+        body: { data: { ...page, bookings: [booking()] } },
+      }),
+      'GET /admin/users?page=1': () => ({ body: { data: { ...page, users: [user({})] } } }),
+      'GET /admin/users?role=customer&page=1': () => ({
+        body: { data: { ...page, users: [user({})] } },
+      }),
+      'GET /admin/users?role=customer&page=1&sort=name': () => ({
+        body: { data: { ...page, users: [user({})] } },
+      }),
+    });
+    const userEv = userEvent.setup();
+    renderAt('/admin/bookings');
+    await screen.findByRole('list', { name: 'Bookings' });
+
+    expect(screen.getByLabelText('Sort by')).toHaveValue('newest');
+    await userEv.selectOptions(screen.getByLabelText('Sort by'), 'Highest price');
+    expect(screen.getByLabelText('Sort by')).toHaveValue('price');
+    expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith('?page=1&sort=price'))).toBe(
+      true,
+    );
+
+    await userEv.click(screen.getByRole('tab', { name: 'Users' }));
+    await screen.findByRole('list', { name: 'Users' });
+    await userEv.click(screen.getByRole('button', { name: 'Customers' }));
+    await userEv.selectOptions(screen.getByLabelText('Sort by'), 'Name (A to Z)');
+    expect(
+      fetchMock.mock.calls.some(([url]) =>
+        String(url).endsWith('/admin/users?role=customer&page=1&sort=name'),
+      ),
+    ).toBe(true);
+  });
+
   it('blocks a user after asking, and unblocks', async () => {
     let users = [
       user({}),

@@ -17,7 +17,9 @@ export interface AdminTechnician extends TechnicianProfile {
   };
 }
 
-export interface TechnicianList {
+export type TechnicianSort = 'oldest' | 'newest' | 'name' | 'experience';
+
+export interface TechnicianList extends Paged {
   technicians: AdminTechnician[];
   counts: Record<ApprovalTab, number>;
 }

@@ -3,15 +3,31 @@ import { BookingModel } from '../models/booking.model';
 import { UserModel, type UserDocument, type UserStatus } from '../models/user.model';
 import { disconnectUser } from '../realtime/socket';
 import { AppError } from '../utils/app-error';
-import type { AdminBookingsQuery, AdminUsersQuery } from '../validators/admin.validators';
+import { plainText } from '../utils/plain-text';
+import type {
+  AdminBookingsQuery,
+  AdminUsersQuery,
+  BookingSort,
+  UserSort,
+} from '../validators/admin.validators';
 import { buildBookingViews } from './booking-view';
 
 export const PAGE_SIZE = 20;
 
-// typed text is matched as plain text, never as a pattern
-function plainText(text: string) {
-  return new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
-}
+// the _id at the end keeps the order steady from page to page
+const BOOKING_ORDER: Record<BookingSort, Record<string, 1 | -1>> = {
+  newest: { createdAt: -1, _id: -1 },
+  oldest: { createdAt: 1, _id: 1 },
+  visit: { scheduledAt: -1, _id: -1 },
+  // bookings without a final price go last
+  price: { finalPrice: -1, createdAt: -1, _id: -1 },
+};
+
+const USER_ORDER: Record<UserSort, Record<string, 1 | -1>> = {
+  newest: { createdAt: -1, _id: -1 },
+  oldest: { createdAt: 1, _id: 1 },
+  name: { name: 1, _id: 1 },
+};
 
 // users whose name or phone matches the search
 async function matchingUserIds(q: string) {
@@ -32,7 +48,7 @@ export async function listAllBookings(query: AdminBookingsQuery) {
   const [total, bookings] = await Promise.all([
     BookingModel.countDocuments(filter),
     BookingModel.find(filter)
-      .sort({ createdAt: -1 })
+      .sort(BOOKING_ORDER[query.sort])
       .skip((query.page - 1) * PAGE_SIZE)
       .limit(PAGE_SIZE),
   ]);
@@ -63,7 +79,7 @@ export async function listUsers(query: AdminUsersQuery) {
   const [total, users] = await Promise.all([
     UserModel.countDocuments(filter),
     UserModel.find(filter)
-      .sort({ createdAt: -1 })
+      .sort(USER_ORDER[query.sort])
       .skip((query.page - 1) * PAGE_SIZE)
       .limit(PAGE_SIZE),
   ]);

@@ -1,15 +1,20 @@
-import { isValidObjectId, type Types } from 'mongoose';
+import { isValidObjectId, type PipelineStage, type Types } from 'mongoose';
 import { TechnicianProfileModel, type ApprovalStatus } from '../models/technician-profile.model';
-import type { UserDocument } from '../models/user.model';
+import { UserModel, type UserDocument } from '../models/user.model';
 import { AppError } from '../utils/app-error';
-import type { ApprovalInput } from '../validators/admin.validators';
+import { plainText } from '../utils/plain-text';
+import type {
+  ApprovalInput,
+  TechnicianListQuery,
+  TechnicianSort,
+} from '../validators/admin.validators';
 
 const USER_FIELDS = 'name phone email photoUrl status createdAt';
 
-type ProfileWithUser = InstanceType<typeof TechnicianProfileModel> & { userId: UserDocument };
+// the review cards are tall, so fewer to a page
+export const TECHNICIAN_PAGE_SIZE = 10;
 
-function withUser(profile: ProfileWithUser) {
-  const user = profile.userId;
+function withUser(profile: { toJSON(): unknown }, user: UserDocument) {
   return {
     ...(profile.toJSON() as Record<string, unknown>),
     userId: user.id,
@@ -25,26 +30,71 @@ function withUser(profile: ProfileWithUser) {
   };
 }
 
-export async function listTechnicians(status: ApprovalStatus) {
+function orderFor(status: ApprovalStatus, sort?: TechnicianSort): Record<string, 1 | -1> {
   // the waiting list is first come, first served; decisions show the newest first
-  const sort: Record<string, 1 | -1> =
-    status === 'pending' ? { updatedAt: 1 } : { reviewedAt: -1, updatedAt: -1 };
+  const chosen = sort ?? (status === 'pending' ? 'oldest' : 'newest');
+  if (chosen === 'name') return { 'user.name': 1, _id: 1 };
+  if (chosen === 'experience') return { experienceYears: -1, 'user.name': 1, _id: 1 };
+  const way = chosen === 'oldest' ? 1 : -1;
+  // waiting technicians are dated by their last save, the others by the decision
+  return status === 'pending'
+    ? { updatedAt: way, _id: way }
+    : { reviewedAt: way, updatedAt: way, _id: way };
+}
 
-  const [profiles, totals] = await Promise.all([
-    TechnicianProfileModel.find({ approvalStatus: status })
-      .sort(sort)
-      .populate<{ userId: UserDocument }>('userId', USER_FIELDS),
+type Row = Record<string, unknown> & { user: Record<string, unknown> };
+
+export async function listTechnicians(query: TechnicianListQuery) {
+  const { status, q, page } = query;
+  const pattern = q ? plainText(q) : null;
+  const search: PipelineStage[] = pattern
+    ? [
+        {
+          $match: {
+            $or: [
+              { 'user.name': pattern },
+              { 'user.phone': pattern },
+              { areaName: pattern },
+              { serviceIds: pattern },
+            ],
+          },
+        },
+      ]
+    : [];
+
+  const [[found], totals] = await Promise.all([
+    TechnicianProfileModel.aggregate<{ rows: Row[]; total: { count: number }[] }>([
+      { $match: { approvalStatus: status } },
+      { $lookup: { from: 'users', localField: 'userId', foreignField: '_id', as: 'user' } },
+      // a profile whose account is gone has no user and drops out here
+      { $unwind: '$user' },
+      { $project: { 'user.passwordHash': 0 } },
+      ...search,
+      { $sort: orderFor(status, query.sort) },
+      {
+        $facet: {
+          rows: [{ $skip: (page - 1) * TECHNICIAN_PAGE_SIZE }, { $limit: TECHNICIAN_PAGE_SIZE }],
+          total: [{ $count: 'count' }],
+        },
+      },
+    ]),
     TechnicianProfileModel.aggregate<{ _id: ApprovalStatus; count: number }>([
       { $group: { _id: '$approvalStatus', count: { $sum: 1 } } },
     ]),
   ]);
 
+  // the tab counts are for everyone, not just the search
   const counts = { pending: 0, approved: 0, rejected: 0 };
   for (const { _id, count } of totals) counts[_id] = count;
 
   return {
-    technicians: profiles.filter((p) => p.userId).map((p) => withUser(p as ProfileWithUser)),
+    technicians: (found?.rows ?? []).map(({ user, ...profile }) =>
+      withUser(TechnicianProfileModel.hydrate(profile), UserModel.hydrate(user)),
+    ),
     counts,
+    total: found?.total[0]?.count ?? 0,
+    page,
+    pageSize: TECHNICIAN_PAGE_SIZE,
   };
 }
 
@@ -79,5 +129,5 @@ export async function reviewTechnician(
   await profile.save();
 
   const saved = await profile.populate<{ userId: UserDocument }>('userId', USER_FIELDS);
-  return withUser(saved as ProfileWithUser);
+  return withUser(saved, saved.userId);
 }
