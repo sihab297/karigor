@@ -15,6 +15,12 @@ export const phoneField = z
   .transform(normalizeBdPhone)
   .refine((phone) => BD_PHONE_REGEX.test(phone), 'Enter a mobile number like 01712345678');
 
+export const passwordField = z
+  .string({ error: 'Password is required' })
+  .min(8, 'Password must be at least 8 characters')
+  // bcrypt only uses the first 72 bytes
+  .refine((password) => Buffer.byteLength(password) <= 72, 'Password is too long');
+
 export const registerSchema = z.object({
   name: nameField,
   phone: phoneField,
@@ -22,11 +28,7 @@ export const registerSchema = z.object({
     emptyToUndefined,
     z.string().trim().toLowerCase().pipe(z.email('Email is not valid')).optional(),
   ),
-  password: z
-    .string({ error: 'Password is required' })
-    .min(8, 'Password must be at least 8 characters')
-    // bcrypt only uses the first 72 bytes
-    .refine((password) => Buffer.byteLength(password) <= 72, 'Password is too long'),
+  password: passwordField,
   role: z.enum(['customer', 'technician'], { error: 'Choose customer or technician' }),
 });
 

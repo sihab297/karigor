@@ -19,6 +19,11 @@ const sentTo = (fetchMock: ReturnType<typeof mockApi>, key: string) =>
     ([url, init]) => `${init?.method ?? 'GET'} ${url.replace(API_URL, '')}` === key,
   );
 
+// the two forms both have a Current password field, so look inside one card
+const card = (name: string) => within(screen.getByRole('region', { name }));
+const details = () => card('Name and phone');
+const passwordCard = () => card('Password');
+
 const headerPhoto = () => document.querySelector(`header img[src="${PHOTO}"]`);
 
 describe('opening My account', () => {
@@ -87,7 +92,7 @@ describe('name and phone', () => {
     expect(save).toBeDisabled();
     await user.clear(screen.getByLabelText('Full name'));
     await user.type(screen.getByLabelText('Full name'), 'Nusrat Akter');
-    expect(screen.queryByLabelText('Current password')).not.toBeInTheDocument();
+    expect(details().queryByLabelText('Current password')).not.toBeInTheDocument();
     await user.click(save);
 
     expect(await screen.findByText('Saved your changes.')).toBeInTheDocument();
@@ -108,7 +113,7 @@ describe('name and phone', () => {
 
     await user.clear(screen.getByLabelText('Mobile number'));
     await user.type(screen.getByLabelText('Mobile number'), '+880 1898-765432');
-    await user.type(screen.getByLabelText('Current password'), 'secret-pass-1');
+    await user.type(details().getByLabelText('Current password'), 'secret-pass-1');
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
 
     expect(
@@ -120,7 +125,7 @@ describe('name and phone', () => {
       currentPassword: 'secret-pass-1',
     });
     expect(screen.getByLabelText('Mobile number')).toHaveValue('01898765432');
-    expect(screen.queryByLabelText('Current password')).not.toBeInTheDocument();
+    expect(details().queryByLabelText('Current password')).not.toBeInTheDocument();
   });
 
   it('does not count the same number typed another way as a change', async () => {
@@ -132,7 +137,7 @@ describe('name and phone', () => {
     await user.clear(screen.getByLabelText('Mobile number'));
     await user.type(screen.getByLabelText('Mobile number'), '0180-000-0001');
 
-    expect(screen.queryByLabelText('Current password')).not.toBeInTheDocument();
+    expect(details().queryByLabelText('Current password')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled();
   });
 
@@ -155,11 +160,11 @@ describe('name and phone', () => {
 
     await user.clear(screen.getByLabelText('Mobile number'));
     await user.type(screen.getByLabelText('Mobile number'), '01898765432');
-    await user.type(screen.getByLabelText('Current password'), 'wrong-pass');
+    await user.type(details().getByLabelText('Current password'), 'wrong-pass');
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
 
     expect(await screen.findByText('That password is not right')).toBeInTheDocument();
-    expect(screen.getByLabelText('Current password')).toHaveAttribute('aria-invalid', 'true');
+    expect(details().getByLabelText('Current password')).toHaveAttribute('aria-invalid', 'true');
   });
 });
 
@@ -235,5 +240,63 @@ describe('profile photo', () => {
     expect(headerPhoto()).toBeNull();
     expect(screen.queryByRole('button', { name: 'Remove photo' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Upload a photo' })).toBeInTheDocument();
+  });
+});
+
+describe('password', () => {
+  it('changes the password and clears the form', async () => {
+    const fetchMock = loggedInAs(testUsers.admin, {
+      'PUT /users/me/password': () => ({ body: { data: { user: testUsers.admin } } }),
+    });
+    const user = userEvent.setup();
+    renderAt('/account');
+    await screen.findByRole('heading', { name: 'My account' });
+
+    const change = passwordCard().getByRole('button', { name: 'Change password' });
+    expect(change).toBeDisabled();
+    await user.type(passwordCard().getByLabelText('Current password'), 'old-secret-1');
+    await user.type(passwordCard().getByLabelText('New password'), 'new-secret-2');
+    await user.click(change);
+
+    expect(
+      await screen.findByText('Password changed. Use the new one the next time you log in.'),
+    ).toBeInTheDocument();
+    const [, init] = sentTo(fetchMock, 'PUT /users/me/password')[0]!;
+    expect(JSON.parse(init!.body as string)).toEqual({
+      currentPassword: 'old-secret-1',
+      newPassword: 'new-secret-2',
+    });
+    expect(passwordCard().getByLabelText('Current password')).toHaveValue('');
+    expect(passwordCard().getByLabelText('New password')).toHaveValue('');
+  });
+
+  it('shows a wrong current password next to the field', async () => {
+    loggedInAs(testUsers.technician, {
+      'PUT /users/me/password': () => ({
+        status: 400,
+        body: {
+          error: {
+            code: 'WRONG_PASSWORD',
+            message: 'That password is not right',
+            details: [{ field: 'currentPassword', message: 'That password is not right' }],
+          },
+        },
+      }),
+    });
+    const user = userEvent.setup();
+    renderAt('/account');
+    await screen.findByRole('heading', { name: 'My account' });
+
+    await user.type(passwordCard().getByLabelText('Current password'), 'wrong-pass');
+    await user.type(passwordCard().getByLabelText('New password'), 'new-secret-2');
+    await user.click(passwordCard().getByRole('button', { name: 'Change password' }));
+
+    expect(await passwordCard().findByText('That password is not right')).toBeInTheDocument();
+    expect(passwordCard().getByLabelText('Current password')).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    );
+    // nothing is cleared, so the person can fix it
+    expect(passwordCard().getByLabelText('New password')).toHaveValue('new-secret-2');
   });
 });
