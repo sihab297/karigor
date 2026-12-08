@@ -37,15 +37,16 @@ into MongoDB, and after that the admin edits them from the dashboard.
 
 ### users
 
-| Field          | Type   | Notes                                                                       |
-| -------------- | ------ | --------------------------------------------------------------------------- |
-| `name`         | string | required, 2–80 characters                                                   |
-| `phone`        | string | required, unique, Bangladeshi mobile number, always stored as `01XXXXXXXXX` |
-| `email`        | string | optional; unique only among users who have one; stored in lowercase         |
-| `passwordHash` | string | bcrypt hash, never the real password; not loaded unless asked for           |
-| `role`         | enum   | `customer`, `technician`, `admin`                                           |
-| `status`       | enum   | `active` (default), `blocked`                                               |
-| `createdAt`    | date   | automatic (`updatedAt` too)                                                 |
+| Field          | Type   | Notes                                                                           |
+| -------------- | ------ | ------------------------------------------------------------------------------- |
+| `name`         | string | required, 2–80 characters                                                       |
+| `phone`        | string | required, unique, Bangladeshi mobile number, always stored as `01XXXXXXXXX`     |
+| `email`        | string | optional; unique only among users who have one; stored in lowercase             |
+| `passwordHash` | string | bcrypt hash, never the real password; not loaded unless asked for               |
+| `role`         | enum   | `customer`, `technician`, `admin`                                               |
+| `status`       | enum   | `active` (default), `blocked`                                                   |
+| `photoUrl`     | string | optional public `https://` link to the profile photo; initials show without one |
+| `createdAt`    | date   | automatic (`updatedAt` too)                                                     |
 
 Indexes: `phone` (unique), `email` (unique, only when present).
 

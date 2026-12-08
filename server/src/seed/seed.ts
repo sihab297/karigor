@@ -25,18 +25,22 @@ function upsertById<T extends { _id: string }>(doc: T) {
   return { updateOne: { filter: { _id: doc._id }, update: { $set: doc }, upsert: true } };
 }
 
-export async function upsertUser(user: {
+// the name is set only for a new account, so a name changed in the app is kept;
+// the photo is never touched
+export async function upsertUser({
+  name,
+  ...user
+}: {
   name: string;
   phone: string;
   email?: string;
-  photoUrl?: string;
   role: 'customer' | 'technician' | 'admin';
   passwordHash: string;
 }) {
-  await new UserModel(user).validate();
+  await new UserModel({ name, ...user }).validate();
   const saved = await UserModel.findOneAndUpdate(
     { phone: user.phone },
-    { $set: { ...user, status: 'active' } },
+    { $set: { ...user, status: 'active' }, $setOnInsert: { name } },
     { upsert: true, returnDocument: 'after', runValidators: true },
   );
   return saved;

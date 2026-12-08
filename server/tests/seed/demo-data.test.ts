@@ -8,7 +8,6 @@ import {
   DEMO_NO_NID,
   DEMO_SIGNED_UP,
   DIU,
-  demoAvatarUrl,
   demoSkills,
   demoSpot,
   sampleIdCardSvg,
@@ -77,18 +76,6 @@ describe('demo data near DIU', () => {
     const plumbing = services.find((s) => s.id === 'plumber')!.skills.map((s) => s.id);
     expect(demoSkills([plumbing], 0)).toEqual(plumbing);
     expect(demoSkills([plumbing], 2)).toEqual(plumbing.slice(1));
-  });
-
-  it('asks DiceBear for a scarf for women and a beard style for men', () => {
-    const woman = new URL(
-      demoAvatarUrl({ name: 'Rina Akter', phone: '01710000022', woman: true }, 0),
-    );
-    const man = new URL(demoAvatarUrl({ name: 'Abdul Karim', phone: '01710000001' }, 0));
-    expect(woman.hostname).toBe('api.dicebear.com');
-    expect(woman.searchParams.get('top')).toBe('hijab');
-    expect(man.searchParams.get('facialHair')).toBe('beardLight');
-    // the seed is not the person's name or phone
-    expect(man.searchParams.get('seed')).toBe('demo-0');
   });
 
   it('marks the ID card as a sample and escapes the name', () => {

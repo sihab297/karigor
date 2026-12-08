@@ -10,6 +10,8 @@ export interface AuthState {
   login: (phoneOrEmail: string, password: string) => Promise<User>;
   register: (input: RegisterInput) => Promise<User>;
   logout: () => void;
+  // after the person changes their name, phone or photo
+  updateUser: (user: User) => void;
 }
 
 export const AuthContext = createContext<AuthState | null>(null);

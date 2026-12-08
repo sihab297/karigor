@@ -16,7 +16,7 @@
 ## Trying the API with Postman
 
 [postman/karigor.postman_collection.json](postman/karigor.postman_collection.json) has every
-endpoint below (56 requests), in the order of one full story: a customer signs up, checks a
+endpoint below (60 requests), in the order of one full story: a customer signs up, checks a
 problem, books a technician, the technician does the job, the customer reviews it, and the admin
 manages people and the catalog. Each request has an example body and test scripts that check the
 answer and save tokens and ids for the next requests.
@@ -29,8 +29,8 @@ answer and save tokens and ids for the next requests.
 3. Seed the database (`npm run seed -w server`), start the API (`npm run dev`), keeping
    `AI_MODE=mock` so the AI check costs nothing, then **Run collection**.
 
-Two requests need a file chosen by hand: the photo in "Check a problem" (optional, switched off)
-and "Upload my NID photo". Without the NID photo, approving the new technician answers 409
+Three requests need a file chosen by hand: the photo in "Check a problem" (optional, switched
+off), "Upload my photo" and "Upload my NID photo". Without the NID photo, approving the new technician answers 409
 `NID_REQUIRED`, and the test expects that. Sign-up uses a new random phone number each run, so the
 collection can be run again and again. The admin requests add a test skill and price item and then
 delete them, so the catalog ends as it was. Chat messages are sent over Socket.IO (see the end of
@@ -49,11 +49,14 @@ NID upload was left out because it needs a file.
 
 ### Accounts
 
-| Method | Path             | Who    | What it does                                                    |
-| ------ | ---------------- | ------ | --------------------------------------------------------------- |
-| POST   | `/auth/register` | Public | Sign up as customer or technician; returns a token (done)       |
-| POST   | `/auth/login`    | Public | Log in with phone or email and password; returns a token (done) |
-| GET    | `/auth/me`       | Any    | The logged-in user (done)                                       |
+| Method | Path              | Who    | What it does                                                    |
+| ------ | ----------------- | ------ | --------------------------------------------------------------- |
+| POST   | `/auth/register`  | Public | Sign up as customer or technician; returns a token (done)       |
+| POST   | `/auth/login`     | Public | Log in with phone or email and password; returns a token (done) |
+| GET    | `/auth/me`        | Any    | The logged-in user (done)                                       |
+| PATCH  | `/users/me`       | Any    | Change my name or phone number (done)                           |
+| PUT    | `/users/me/photo` | Any    | Upload or replace my profile photo (done)                       |
+| DELETE | `/users/me/photo` | Any    | Remove my profile photo (done)                                  |
 
 **Sign up:** `POST /auth/register`
 
@@ -93,6 +96,32 @@ Keep the token and send it as `Authorization: Bearer <token>`. It lasts 7 days.
 | 409    | `PHONE_TAKEN`       | Sign up with a phone that already has an account                |
 | 409    | `EMAIL_TAKEN`       | Sign up with an email that already has an account               |
 | 429    | `TOO_MANY_ATTEMPTS` | More than 20 sign-up/login tries in 15 minutes from one IP      |
+
+**Change my account:** `PATCH /users/me`
+
+```json
+{ "name": "Nusrat Akter", "phone": "01898765432", "currentPassword": "at-least-8" }
+```
+
+- Send only what changes. The name and phone are checked the same way as at sign-up.
+- A new phone number needs `currentPassword`, because the phone is used to log in. The same number
+  typed another way (`+880 1812-345678`) is not a change.
+- The role, status and email can't be changed here.
+- Answers with `{ "data": { "user": { ... } } }`. The token stays valid.
+- Errors: `VALIDATION_ERROR` (400), `PASSWORD_NEEDED` and `WRONG_PASSWORD` (400, with
+  `details` on `currentPassword`), `PHONE_TAKEN` (409, with `details` on `phone`). Wrong tries count
+  towards `TOO_MANY_ATTEMPTS` (20 in 15 minutes); saves that work don't.
+
+**Profile photo:** `PUT /users/me/photo` as `multipart/form-data` with the file in the `photo`
+field (JPG or PNG, up to 5 MB).
+
+- The photo is cut to a 400 px square around the face and saved on Cloudinary as
+  `karigor/avatars/<userId>`, so a new photo replaces the old one. It is public, because customers
+  and karigors see each other's photos.
+- Answers with the user, whose `photoUrl` is the new link.
+- `DELETE /users/me/photo` takes the photo off the account and deletes the Cloudinary copy.
+- Errors: `NO_PHOTO`, `WRONG_FILE_TYPE`, `FILE_TOO_LARGE` (400), `UPLOADS_NOT_SET_UP` (503),
+  `UPLOAD_FAILED` (502).
 
 ### Catalog
 

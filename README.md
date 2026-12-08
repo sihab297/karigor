@@ -75,7 +75,7 @@ Run these from the `karigor` folder:
 | `npm run check`                       | Format check + lint + typecheck + tests (run before every commit)                  |
 | `npm run build`                       | Build the API and the website for production                                       |
 | `npm run seed -w server`              | Fill the database with the catalog, an admin and test accounts (safe to run again) |
-| `npm run seed:demo -w server`         | Add demo karigors and customers around Daffodil Smart City (DIU), with photos      |
+| `npm run seed:demo -w server`         | Add demo karigors and customers around Daffodil Smart City (DIU)                   |
 | `npm run seed:demo-history -w server` | Add past bookings and reviews from background customers, for the admin dashboard   |
 | `npm run test:ai -w server`           | Try the AI on 22 real-looking problems (needs a Claude or Gemini key)              |
 
@@ -96,8 +96,9 @@ leave (not accepting jobs).
 
 `npm run seed:demo -w server` (after `npm run seed`) adds people around Daffodil Smart City:
 Khagan, Akran, Kumkumari, Chandgaon, Gouripur, Ashulia, Birulia and Zirabo. It needs Cloudinary
-in `server/.env`, because it copies a free cartoon photo (DiceBear avataaars) for everyone and a
-sample ID card picture for every karigor.
+in `server/.env` for the sample ID card picture of every karigor. Nobody gets a profile photo;
+photos are added from **My account** in the app. Running it again keeps names and photos changed
+in the app.
 
 | Role      | Phone                      | Password             |
 | --------- | -------------------------- | -------------------- |

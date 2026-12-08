@@ -2,7 +2,7 @@ import { LogOut, Menu, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router';
 import { useAuth } from '../auth/auth-context';
-import { menus, roleNames } from '../auth/menus';
+import { accountLink, menus, roleNames } from '../auth/menus';
 import { homePathFor } from '../auth/types';
 import { Avatar } from './Avatar';
 import { Logo } from './Logo';
@@ -83,15 +83,27 @@ export function AppLayout() {
           </nav>
 
           <div className={`ml-auto ${showUserFrom} items-center gap-3`}>
-            <Avatar
-              name={user.name}
-              photoUrl={user.photoUrl}
-              className="size-10 bg-turmeric-soft text-sm font-bold"
-            />
-            <span className="whitespace-nowrap leading-tight">
-              <span className="block font-semibold">{user.name}</span>
-              <span className="block text-sm text-muted">{roleNames[user.role]}</span>
-            </span>
+            <NavLink
+              to="/account"
+              title="My account"
+              className={({ isActive }) =>
+                `flex items-center gap-3 rounded-box py-1 pl-1 pr-3 ${
+                  isActive ? 'bg-turmeric-soft' : 'hover:bg-paper'
+                }`
+              }
+            >
+              <span className="sr-only">My account:</span>
+              <Avatar
+                key={user.photoUrl ?? 'none'}
+                name={user.name}
+                photoUrl={user.photoUrl}
+                className="size-10 bg-turmeric-soft text-sm font-bold ring-2 ring-white"
+              />
+              <span className="whitespace-nowrap leading-tight">
+                <span className="block font-semibold">{user.name}</span>
+                <span className="block text-sm text-muted">{roleNames[user.role]}</span>
+              </span>
+            </NavLink>
             <button
               type="button"
               onClick={handleLogout}
@@ -122,6 +134,7 @@ export function AppLayout() {
           >
             <div className="flex items-center gap-3 px-1 pb-3">
               <Avatar
+                key={user.photoUrl ?? 'none'}
                 name={user.name}
                 photoUrl={user.photoUrl}
                 className="size-10 bg-turmeric-soft text-sm font-bold"
@@ -135,7 +148,7 @@ export function AppLayout() {
             </div>
             <nav aria-label="Main">
               <ul className="grid gap-1">
-                {links.map(({ to, label, icon: Icon }) => (
+                {[...links, accountLink].map(({ to, label, icon: Icon }) => (
                   <li key={to}>
                     <NavLink
                       to={to}

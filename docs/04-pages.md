@@ -21,6 +21,7 @@ The website works on phones first, then on bigger screens.
 | 13  | Technician approvals          | `/admin/technicians` | Admin      | Pending list, NID photo, approve or reject with a reason                                                                      |
 | 14  | Services, prices, safety tips | `/admin/catalog`     | Admin      | Add, edit and remove skills, price items and safety tips                                                                      |
 | 15  | Bookings and users            | `/admin/bookings`    | Admin      | All bookings; block or unblock users                                                                                          |
+| 16  | My account                    | `/account`           | Everyone   | Change name, phone number (needs the password) and profile photo; opened from the name and photo in the header                |
 
 ## Sketches of the main screens
 

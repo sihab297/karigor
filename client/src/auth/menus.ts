@@ -4,6 +4,7 @@ import {
   LayoutDashboard,
   ShieldCheck,
   Tags,
+  UserCog,
   UserRound,
   Wrench,
   type LucideIcon,
@@ -32,6 +33,9 @@ export const menus: Record<Role, MenuLink[]> = {
     { to: '/admin/bookings', label: 'Bookings and users', icon: ClipboardList },
   ],
 };
+
+// every role has it; in the phone menu, and behind the name and photo on wider screens
+export const accountLink: MenuLink = { to: '/account', label: 'My account', icon: UserCog };
 
 export const roleNames: Record<Role, string> = {
   customer: 'Customer',

@@ -9,11 +9,11 @@ const DAY_MS = 24 * HOUR_MS;
 // background customers: they only have past bookings, the live demo uses Rafiq and Nadia
 export const DEMO_HISTORY_CUSTOMERS: (DemoPerson & { area: string })[] = [
   { name: 'Tanvir Hossain', phone: '01810000003', area: 'Khagan' },
-  { name: 'Sabrina Rahman', phone: '01810000004', area: 'Ashulia', woman: true },
+  { name: 'Sabrina Rahman', phone: '01810000004', area: 'Ashulia' },
   { name: 'Imran Kabir', phone: '01810000005', area: 'Akran' },
-  { name: 'Farzana Haque', phone: '01810000006', area: 'Daffodil Smart City', woman: true },
+  { name: 'Farzana Haque', phone: '01810000006', area: 'Daffodil Smart City' },
   { name: 'Mahmud Hasan', phone: '01810000007', area: 'Kumkumari' },
-  { name: 'Tasnim Ara', phone: '01810000008', area: 'Birulia', woman: true },
+  { name: 'Tasnim Ara', phone: '01810000008', area: 'Birulia' },
 ];
 
 // bookings made on each of the last 14 days, oldest first; the last number is today
