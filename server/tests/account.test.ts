@@ -19,6 +19,8 @@ vi.mock('../src/services/avatar-storage', () => ({
 useTestDatabase();
 
 const PASSWORD = 'secret-pass-1';
+// 21 bcrypt checks in a row can pass Vitest's 5 s default when every test file runs at once
+const GUESSING_TIMEOUT_MS = 20_000;
 const jpg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(200)]);
 
 let app: ReturnType<typeof createApp>;
@@ -157,18 +159,22 @@ describe('PATCH /users/me', () => {
     expect(res.status).toBe(401);
   });
 
-  it('slows down password guessing after 20 wrong tries', async () => {
-    const me = await makeUser('customer', '01712345678');
-    const guess = { phone: '01898765432', currentPassword: 'guess-123' };
-    for (let i = 0; i < 20; i++) {
-      expect((await update(me.token, guess)).status).toBe(400);
-    }
+  it(
+    'slows down password guessing after 20 wrong tries',
+    async () => {
+      const me = await makeUser('customer', '01712345678');
+      const guess = { phone: '01898765432', currentPassword: 'guess-123' };
+      for (let i = 0; i < 20; i++) {
+        expect((await update(me.token, guess)).status).toBe(400);
+      }
 
-    const res = await update(me.token, guess);
+      const res = await update(me.token, guess);
 
-    expect(res.status).toBe(429);
-    expect(res.body.error.code).toBe('TOO_MANY_ATTEMPTS');
-  });
+      expect(res.status).toBe(429);
+      expect(res.body.error.code).toBe('TOO_MANY_ATTEMPTS');
+    },
+    GUESSING_TIMEOUT_MS,
+  );
 });
 
 describe('PUT /users/me/password', () => {
@@ -254,18 +260,22 @@ describe('PUT /users/me/password', () => {
     expect(res.status).toBe(401);
   });
 
-  it('slows down password guessing after 20 wrong tries', async () => {
-    const me = await makeUser('customer', '01712345678');
-    const guess = { currentPassword: 'guess-123', newPassword: 'new-secret-2' };
-    for (let i = 0; i < 20; i++) {
-      expect((await changePassword(me.token, guess)).status).toBe(400);
-    }
+  it(
+    'slows down password guessing after 20 wrong tries',
+    async () => {
+      const me = await makeUser('customer', '01712345678');
+      const guess = { currentPassword: 'guess-123', newPassword: 'new-secret-2' };
+      for (let i = 0; i < 20; i++) {
+        expect((await changePassword(me.token, guess)).status).toBe(400);
+      }
 
-    const res = await changePassword(me.token, guess);
+      const res = await changePassword(me.token, guess);
 
-    expect(res.status).toBe(429);
-    expect(res.body.error.code).toBe('TOO_MANY_ATTEMPTS');
-  });
+      expect(res.status).toBe(429);
+      expect(res.body.error.code).toBe('TOO_MANY_ATTEMPTS');
+    },
+    GUESSING_TIMEOUT_MS,
+  );
 });
 
 describe('PUT /users/me/photo', () => {
